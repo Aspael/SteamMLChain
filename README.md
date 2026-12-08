@@ -49,3 +49,37 @@ usando o dataset e o modelo campeão da release
     ├── agentes/
     └── tools/
 ```
+
+## Rodando localmente
+
+```bash
+# API
+pip install -e ".[dev]"
+cp .env.example .env              # preencha ANTHROPIC_API_KEY
+uvicorn steam_agent.api.main:app --reload        # http://localhost:8000/health
+
+# Frontend
+cd frontend
+npm install
+cp .env.example .env              # VITE_API_URL=http://localhost:8000
+npm run dev                       # http://localhost:5173
+```
+
+## Deploy
+
+| Parte | Plataforma | Configuração |
+|---|---|---|
+| API + agentes (FastAPI/LangGraph) | Render | `render.yaml` (Blueprint) |
+| Frontend (Vue + Vite) | Vercel | `frontend/vercel.json`, Root Directory = `frontend` |
+
+**Render:** New → Blueprint → selecione o repositório. Preencha no painel:
+- `ANTHROPIC_API_KEY`
+- `CORS_ORIGINS` com a URL da Vercel (ex.: `https://seu-app.vercel.app`)
+- `CORS_ORIGIN_REGEX` (opcional), para liberar as URLs de preview
+
+**Vercel:** importe o repositório com Root Directory = `frontend` e defina
+`VITE_API_URL` com a URL `https://<servico>.onrender.com`.
+
+> No plano gratuito o Render hiberna após ~15 min sem uso (primeira resposta ~50 s) e o
+> disco é apagado a cada deploy/reinício: os arquivos da release precisam ser baixados na
+> inicialização.

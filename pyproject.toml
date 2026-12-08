@@ -11,10 +11,12 @@ dependencies = [
     "pandas",
     "joblib",
     "scikit-learn",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "langgraph-cli[inmem]"]
+dev = ["pytest", "httpx", "langgraph-cli[inmem]"]
 
 [build-system]
 requires = ["setuptools>=68"]

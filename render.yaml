@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: steam-agent-api
+    runtime: python
+    plan: free
+    region: oregon
+    branch: main
+    buildCommand: pip install --upgrade pip && pip install .
+    startCommand: uvicorn steam_agent.api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: ANTHROPIC_API_KEY
+        sync: false # preencha no painel do Render
+      - key: LLM_MODEL
+        value: anthropic:claude-sonnet-5-5
+      - key: LLM_TEMPERATURE
+        value: "0"
+      - key: RELEASE_REPO
+        value: Aspael/ML-STEAMCOST
+      - key: RELEASE_TAG
+        value: v1.0.0
+      - key: CORS_ORIGINS
+        sync: false # ex.: https://seu-app.vercel.app
+      - key: CORS_ORIGIN_REGEX
+        sync: false # opcional, ex.: https://seu-app-.*\.vercel\.app
