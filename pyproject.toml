@@ -1,0 +1,27 @@
+[project]
+name = "steam-agent"
+version = "0.1.0"
+description = "Agente de IA para análise de jogos da Steam com o modelo ML-STEAMCOST"
+requires-python = ">=3.11"
+dependencies = [
+    "langchain>=1.0",
+    "langchain-anthropic>=1.0",
+    "langgraph>=1.0",
+    "python-dotenv",
+    "pandas",
+    "joblib",
+    "scikit-learn",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "langgraph-cli[inmem]"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,7 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "steam_agent": "./src/steam_agent/agent.py:graph"
+  },
+  "env": ".env"
+}
