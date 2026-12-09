@@ -93,3 +93,20 @@ def test_cotacao(monkeypatch):
     monkeypatch.setattr(cotacao, "_awesomeapi", lambda: (_ for _ in ()).throw(OSError("fora do ar")))
     monkeypatch.setattr(cotacao, "_frankfurter", lambda: {"usd_brl": 5.5, "fonte": "teste", "atualizado_em": "hoje"})
     assert client.get("/cotacao").json()["usd_brl"] == 5.5
+
+
+def test_status_llm_sem_chave(monkeypatch):
+    monkeypatch.setattr("steam_agent.config.settings.Settings.llm_configurado", lambda self: False)
+    corpo = client.get("/status/llm").json()
+    assert corpo["conectado"] is False
+
+
+def test_status_llm_conectado(monkeypatch):
+    from langchain_core.messages import AIMessage
+
+    from tests.conftest import LLMFalso
+
+    monkeypatch.setattr("steam_agent.config.settings.Settings.llm_configurado", lambda self: True)
+    monkeypatch.setattr("steam_agent.orchestrator.grafo.criar_llm", lambda: LLMFalso(messages=iter([AIMessage(content="ok")])))
+    corpo = client.get("/status/llm", params={"forcar": True}).json()
+    assert corpo["conectado"] is True

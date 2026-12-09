@@ -7,7 +7,7 @@ import InsightsLista from '@/componentes/InsightsLista.vue'
 import OrquestradorPainel from '@/componentes/OrquestradorPainel.vue'
 import { preverAvaliacao } from '@/servicos/api'
 import { GENEROS, JOGOS_DEMO } from '@/servicos/dadosDemo'
-import { contextoComparacao, insightsComparacao, linhasComparacao, respostaDemoComparacao } from '@/servicos/insights'
+import { contextoComparacao, insightsComparacao, linhasComparacao } from '@/servicos/insights'
 import { estado, executarTarefaDemo, reproduzirPassosDaApi } from '@/servicos/orquestrador'
 
 const COR_A = '#66c0f4'
@@ -98,7 +98,6 @@ const placar = computed(() => ({
 }))
 const insights = computed(() => (comparado.value ? insightsComparacao(comparado.value.a, comparado.value.b, comparado.value.prevA, comparado.value.prevB) : []))
 const contexto = computed(() => (comparado.value ? contextoComparacao(comparado.value.a, comparado.value.b, comparado.value.prevA, comparado.value.prevB) : ''))
-const respostaDemo = computed(() => (comparado.value ? respostaDemoComparacao(comparado.value.a, comparado.value.b, comparado.value.prevA, comparado.value.prevB) : null))
 const sugestoesChat = computed(() => (comparado.value
   ? [`Qual dos dois vale mais a pena?`, 'Por que o modelo errou (ou acertou)?', 'O que eles têm em comum?', `Jogos parecidos com ${comparado.value.a.nome}?`]
   : []))
@@ -109,7 +108,6 @@ const sugestoesChat = computed(() => (comparado.value
     <nav class="trilha"><RouterLink to="/ferramentas">Ferramentas</RouterLink> <span>/</span> Comparar dois jogos</nav>
     <h1 class="titulo">
       Comparar dois jogos
-      <span v-if="comparado?.modo === 'demo'" class="selo-demo">DEMO</span>
     </h1>
     <p class="sub">
       Escolha dois jogos e veja, lado a lado, <b>avaliação real</b>, <b>preço</b>, <b>ano</b>, <b>plataformas</b> e <b>gêneros</b>,
@@ -183,7 +181,6 @@ const sugestoesChat = computed(() => (comparado.value
         :boas-vindas="`Comparei ${comparado.a.nome} e ${comparado.b.nome}. O que você quer saber?`"
         :sugestoes="sugestoesChat"
         :contexto="contexto"
-        :resposta-demo="respostaDemo"
         altura="340px"
       />
     </div>

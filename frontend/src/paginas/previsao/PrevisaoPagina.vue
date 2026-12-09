@@ -9,7 +9,7 @@ import OrquestradorPainel from '@/componentes/OrquestradorPainel.vue'
 import { preverAvaliacao } from '@/servicos/api'
 import { PLATAFORMAS as INFO_PLATAFORMAS } from '@/servicos/catalogo'
 import { GENEROS } from '@/servicos/dadosDemo'
-import { EXPLICA_FATOR, contextoPrevisao, insightsPrevisao, respostaDemoPrevisao, simularCenarios } from '@/servicos/insights'
+import { EXPLICA_FATOR, contextoPrevisao, insightsPrevisao, simularCenarios } from '@/servicos/insights'
 import { emReal, formatarCotacao, moeda } from '@/servicos/moeda'
 import { analisarPreco, contextoPreco } from '@/servicos/precos'
 import { AGENTES, estado, executarTarefaDemo, reproduzirPassosDaApi } from '@/servicos/orquestrador'
@@ -176,14 +176,6 @@ const insights = computed(() => (resultado.value ? insightsPrevisao(resultado.va
 const contexto = computed(() => (resultado.value && corpoUsado.value
   ? [contextoPrevisao(nomeUsado.value, corpoUsado.value, resultado.value, cenarios.value), contextoPreco(analisePreco.value)].filter(Boolean).join('\n')
   : ''))
-const respostaDemo = computed(() => {
-  if (!resultado.value) return null
-  const base = respostaDemoPrevisao(resultado.value, cenarios.value)
-  const analise = analisePreco.value
-  return (pergunta) => (analise && /pre[çc]o|caro|barat|cobrar|valor/i.test(pergunta)
-    ? `${analise.veredito.titulo}: ${analise.explicacao}\n\n${base(pergunta)}`
-    : base(pergunta))
-})
 const sugestoesChat = [
   'O que eu mudo para aumentar a chance?',
   'Por que o resultado deu isso?',
@@ -208,8 +200,6 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
     <nav class="trilha"><RouterLink to="/ferramentas">Ferramentas</RouterLink> <span>/</span> Previsão de avaliação</nav>
     <h1 class="titulo">
       Previsão de avaliação
-      <span v-if="modo === 'demo'" class="selo-demo">DEMO</span>
-      <span v-else-if="modo === 'api'" class="selo-api">MODELO REAL</span>
     </h1>
     <p class="sub">
       Vai lançar um jogo? Descreva como ele é e descubra, com base em jogos que já estão na Steam:
@@ -383,7 +373,6 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
         :boas-vindas="`Previsão pronta: ${pct}% de chance. Quer entender o porquê ou saber o que mudar? Pergunte!`"
         :sugestoes="sugestoesChat"
         :contexto="contexto"
-        :resposta-demo="respostaDemo"
         altura="340px"
       />
     </div>
@@ -414,7 +403,6 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
 .aplicar:disabled { opacity: 0.4; cursor: not-allowed; }
 .coluna { display: flex; flex-direction: column; gap: 1.2rem; min-width: 0; }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
-.selo-api { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.1em; padding: 0.1rem 0.4rem; border-radius: 2px; background: var(--verde); color: #1b1b1b; }
 
 .formulario { padding: 1.2rem; display: flex; flex-direction: column; gap: 1rem; }
 label, .campo { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.85rem; color: var(--texto-fraco); }

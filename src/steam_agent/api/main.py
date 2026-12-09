@@ -6,6 +6,7 @@ Render: uvicorn steam_agent.api.main:app --host 0.0.0.0 --port $PORT
 Rotas:
     GET  /health                    health check do Render
     GET  /status                    estado do dataset/modelo e do LLM
+    GET  /status/llm                testa a conexão com o LLM (chamada mínima, cache de 10 min)
     GET  /agentes                   quem são os agentes
     GET  /sobre                     de onde vêm os dados (quantidade, anos, filtros) e o modelo
     GET  /cotacao                   dólar -> real (AwesomeAPI, reserva Frankfurter), cache de 30 min
@@ -18,6 +19,7 @@ Rotas:
 """
 
 import logging
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException
@@ -66,6 +68,32 @@ def status() -> dict:
         "dados": recursos.status(),
         "llm": {"modelo": settings.llm_model, "configurado": settings.llm_configurado()},
     }
+
+
+_teste_llm: dict = {"quando": 0.0, "resultado": None}
+_VALIDADE_TESTE_LLM = 600  # segundos
+
+
+@app.get("/status/llm")
+def status_llm(forcar: bool = False) -> dict:
+    """Faz uma chamada mínima ao LLM para saber se ele responde. O resultado fica em cache por
+    10 minutos (ou até `?forcar=true`) para o indicador do site não gastar tokens a cada página."""
+    if not settings.llm_configurado():
+        return {"modelo": settings.llm_model, "conectado": False, "detalhe": "Chave do LLM não configurada"}
+    agora = time.monotonic()
+    if not forcar and _teste_llm["resultado"] and agora - _teste_llm["quando"] < _VALIDADE_TESTE_LLM:
+        return _teste_llm["resultado"]
+    inicio = time.perf_counter()
+    try:
+        from steam_agent.orchestrator.grafo import criar_llm
+
+        criar_llm().invoke("Responda apenas: ok", max_tokens=5)
+        resultado = {"modelo": settings.llm_model, "conectado": True, "ms": round((time.perf_counter() - inicio) * 1000)}
+    except Exception as erro:  # noqa: BLE001 - qualquer falha = não conectado
+        logging.getLogger(__name__).warning("Teste do LLM falhou: %s", erro)
+        resultado = {"modelo": settings.llm_model, "conectado": False, "detalhe": str(erro)[:300]}
+    _teste_llm.update(quando=agora, resultado=resultado)
+    return resultado
 
 
 @app.get("/agentes")

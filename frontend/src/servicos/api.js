@@ -39,3 +39,6 @@ export const jogosApi = {
 export const preverAvaliacao = (entrada) => api.post('/previsao', entrada)
 
 export const sobreDados = () => api.get('/sobre')
+
+// Testa se o modelo de IA dos agentes responde (o backend guarda o resultado por 10 min).
+export const statusLlm = (forcar = false) => api.get(`/status/llm${forcar ? '?forcar=true' : ''}`)

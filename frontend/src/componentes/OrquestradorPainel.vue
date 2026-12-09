@@ -73,8 +73,6 @@ watch(
       <span class="led" :class="statusTexto.toLowerCase()" />
       
       <strong>ORQUESTRADOR</strong>
-      <span v-if="estado.modo === 'demo'" class="selo-demo">DEMO</span>
-      <span v-else-if="estado.modo === 'api'" class="selo-api">AO VIVO</span>
       <span class="status">{{ statusTexto }}</span>
       <InfoBotao titulo="Como ler o orquestrador">
         <p>O orquestrador mostra <b>como</b> a resposta foi construída, passo a passo.</p>
@@ -186,7 +184,6 @@ header {
 .icone-topo { color: var(--destaque); }
 header strong { color: #fff; letter-spacing: 0.12em; font-size: 0.75rem; }
 .status { margin-left: auto; color: var(--texto-fraco); font-size: 0.68rem; letter-spacing: 0.08em; }
-.selo-api { font-size: 0.65rem; font-weight: 700; padding: 0.1rem 0.4rem; border-radius: 2px; background: var(--verde); color: #1b1b1b; }
 header :deep(.balao) { left: auto; right: 0; transform: none; }
 
 .led { width: 8px; height: 8px; border-radius: 50%; background: #5b6875; }
