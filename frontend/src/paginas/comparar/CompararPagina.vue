@@ -8,7 +8,6 @@ import OrquestradorPainel from '@/componentes/OrquestradorPainel.vue'
 import { preverAvaliacao } from '@/servicos/api'
 import { GENEROS, JOGOS_DEMO } from '@/servicos/dadosDemo'
 import { contextoComparacao, insightsComparacao, linhasComparacao, respostaDemoComparacao } from '@/servicos/insights'
-import { concluir } from '@/servicos/conquistas'
 import { estado, executarTarefaDemo, reproduzirPassosDaApi } from '@/servicos/orquestrador'
 
 const COR_A = '#66c0f4'
@@ -77,7 +76,6 @@ async function comparar() {
       ...fim,
     ])
     comparado.value = { a, b, prevA, prevB, modo: 'api' }
-    concluir('comparar')
   } catch (erro) {
     if (comparado.value) return
     aviso.value = `API indisponível (${erro.message}). A previsão do modelo abaixo é uma simulação.`
@@ -90,7 +88,6 @@ async function comparar() {
       ...fim.map((e) => [250, e]),
     ])
     comparado.value = { a, b, prevA, prevB, modo: 'demo' }
-    concluir('comparar')
   }
 }
 

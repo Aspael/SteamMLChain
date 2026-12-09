@@ -1,5 +1,4 @@
 <script setup>
-import ConquistaToast from '@/componentes/ConquistaToast.vue'
 import StatusApi from '@/componentes/StatusApi.vue'
 import MoedaSeletor from '@/componentes/MoedaSeletor.vue'
 </script>
@@ -23,9 +22,6 @@ import MoedaSeletor from '@/componentes/MoedaSeletor.vue'
   <main class="conteudo">
     <RouterView />
   </main>
-
-  <ConquistaToast />
-
 </template>
 
 <style scoped>

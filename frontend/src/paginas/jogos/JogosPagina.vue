@@ -9,7 +9,6 @@ import { jogosApi, sobreDados } from '@/servicos/api'
 import { PLATAFORMAS } from '@/servicos/catalogo'
 import { JOGOS_DEMO, rotuloAvaliacao } from '@/servicos/dadosDemo'
 import { formatarCotacao, formatarPreco, moeda } from '@/servicos/moeda'
-import { concluir } from '@/servicos/conquistas'
 import { AGENTES } from '@/servicos/orquestrador'
 import { recomendarParecidos } from '@/servicos/recomendacao'
 
@@ -118,7 +117,6 @@ const parecidos = ref([])
 watch(selecionado, async (jogo) => {
   parecidos.value = []
   if (!jogo) return
-  concluir('explorar')
   if (modo.value === 'api') {
     try {
       parecidos.value = await jogosApi.parecidos(jogo.id)
@@ -241,7 +239,7 @@ const ds = computed(() => sobre.value?.dataset)
 
     <!-- Lista -->
     <div ref="topoLista" class="topo-lista">
-      <p v-if="modo === 'carregando'" class="nada">Carregando jogos da API... (no plano gratuito do Render a primeira resposta pode demorar)</p>
+      <p v-if="modo === 'carregando'" class="nada">Carregando jogos...</p>
       <p v-else-if="!jogos.length" class="nada">Nenhum jogo encontrado com esses filtros.</p>
       <p v-else class="mostrando">
         Página {{ fmt(pagina) }} de {{ fmt(totalPaginas) }} · {{ fmt(totalJogos) }} jogos
