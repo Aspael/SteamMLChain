@@ -1,7 +1,104 @@
+/* Paleta inspirada na loja da Steam */
+:root {
+  --fundo-topo: #171a21;
+  --fundo: #1b2838;
+  --fundo-2: #16202d;
+  --painel: #213246;
+  --painel-2: #2a475e;
+  --borda: #2a3f55;
+  --texto: #c7d5e0;
+  --texto-fraco: #8f98a0;
+  --destaque: #66c0f4;
+  --destaque-escuro: #1a9fff;
+  --verde: #a4d007;
+  --verde-escuro: #5c7e10;
+  --roxo: #b77cf2;
+  --laranja: #f5a623;
+  --vermelho: #f07c7c;
+  --fonte: 'Motiva Sans', 'Segoe UI', Arial, Helvetica, sans-serif;
+}
+
 * { box-sizing: border-box; }
+
+html, body { min-height: 100%; }
+
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  background: #171a21;
-  color: #c7d5e0;
+  font-family: var(--fonte);
+  color: var(--texto);
+  background:
+    radial-gradient(ellipse at top, rgba(102, 192, 244, 0.12), transparent 60%),
+    linear-gradient(180deg, var(--fundo) 0%, var(--fundo-2) 100%) fixed;
 }
+
+h1, h2, h3 { color: #fff; font-weight: 400; letter-spacing: 0.02em; margin: 0; }
+
+input, select, button, textarea { font-family: inherit; font-size: 0.95rem; }
+
+input, select, textarea {
+  background: #10161d;
+  color: var(--texto);
+  border: 1px solid #000;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+  border-radius: 3px;
+  padding: 0.6rem 0.75rem;
+  outline: none;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--destaque); }
+
+/* Botões estilo Steam */
+.btn {
+  border: none;
+  border-radius: 2px;
+  padding: 0.6rem 1.2rem;
+  cursor: pointer;
+  color: #fff;
+  background: linear-gradient(90deg, #47bfff 5%, var(--destaque-escuro) 60%);
+  transition: filter 0.15s;
+}
+.btn:hover { filter: brightness(1.15); }
+.btn:disabled { filter: grayscale(0.8) brightness(0.7); cursor: not-allowed; }
+.btn-verde { background: linear-gradient(90deg, #75b022 5%, #588a1b 95%); color: #d2efa9; }
+.btn-escuro { background: rgba(103, 193, 245, 0.2); color: var(--destaque); }
+.btn-escuro:hover { background: var(--destaque); color: #fff; filter: none; }
+
+.cartao {
+  background: linear-gradient(135deg, rgba(42, 71, 94, 0.55), rgba(22, 32, 45, 0.85));
+  border: 1px solid var(--borda);
+  border-radius: 4px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.titulo-secao {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--texto-fraco);
+  border-bottom: 1px solid var(--borda);
+  padding-bottom: 0.4rem;
+  margin-bottom: 0.9rem;
+}
+
+.tag {
+  display: inline-block;
+  font-size: 0.72rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 2px;
+  background: rgba(103, 193, 245, 0.15);
+  color: var(--destaque);
+}
+
+.selo-demo {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 0.1rem 0.4rem;
+  border-radius: 2px;
+  background: var(--laranja);
+  color: #1b1b1b;
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #0e141b; }
+::-webkit-scrollbar-thumb { background: #3d4f63; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--destaque); }
