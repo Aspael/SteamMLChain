@@ -62,7 +62,6 @@ export const estado = reactive({
   passos: [],
   inicio: 0,
   duracao: 0,
-  aberto: false, // abre sozinho quando uma execução começa
 })
 
 let proximoId = 0
@@ -77,7 +76,6 @@ function iniciar(pergunta) {
     passos: [],
     inicio: performance.now(),
     duracao: 0,
-    aberto: true,
   })
 }
 

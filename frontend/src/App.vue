@@ -1,6 +1,5 @@
 <script setup>
 import StatusApi from '@/componentes/StatusApi.vue'
-import OrquestradorPainel from '@/componentes/OrquestradorPainel.vue'
 import ChatAgentes from '@/componentes/ChatAgentes.vue'
 import Icone from '@/componentes/Icone.vue'
 </script>
@@ -13,8 +12,8 @@ import Icone from '@/componentes/Icone.vue'
         <span class="logo-texto">STEAM<b>AGENT</b></span>
       </RouterLink>
       <nav>
-        <RouterLink to="/jogos"><Icone nome="loja" :tamanho="17" /> Loja de jogos</RouterLink>
-        <RouterLink to="/previsao"><Icone nome="grafico" :tamanho="17" /> Previsão</RouterLink>
+        <RouterLink to="/jogos"><Icone nome="banco" :tamanho="17" /> Explorar jogos</RouterLink>
+        <RouterLink to="/previsao"><Icone nome="grafico" :tamanho="17" /> Previsão de preço</RouterLink>
       </nav>
       <StatusApi />
     </div>
@@ -24,7 +23,6 @@ import Icone from '@/componentes/Icone.vue'
     <RouterView />
   </main>
 
-  <OrquestradorPainel />
   <ChatAgentes />
 </template>
 
