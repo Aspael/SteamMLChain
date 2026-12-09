@@ -5,6 +5,7 @@ enquanto isso, as rotas que dependem dele respondem 503 e o front usa o modo DEM
 """
 
 import gc
+import json
 import logging
 import threading
 from dataclasses import dataclass, field
@@ -14,7 +15,8 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from steam_agent.data.release import ARQUIVO_DATASET, ARQUIVO_MODELO, baixar_release
+from steam_agent.config.settings import settings
+from steam_agent.data.release import ARQUIVO_DATASET, ARQUIVO_META, ARQUIVO_MODELO, baixar_release
 
 log = logging.getLogger(__name__)
 
@@ -30,9 +32,11 @@ class Recursos:
     features: list[str]             # ordem exata das features do modelo
     base: pd.Series                 # "jogo típico": mediana de cada feature no dataset
     info_modelo: dict = field(default_factory=dict)
+    info_dataset: dict = field(default_factory=dict)
 
 
-def montar_recursos(df: pd.DataFrame, pacote: dict) -> Recursos:
+def montar_recursos(df: pd.DataFrame, pacote: dict, meta: dict | None = None) -> Recursos:
+    meta = meta or {}
     features = list(pacote["features"])
     colunas_flags = [c for c in df.columns if c.startswith(("genre_", "tag_"))]
     catalogo = df[COLUNAS_CATALOGO + colunas_flags].copy()
@@ -51,6 +55,19 @@ def montar_recursos(df: pd.DataFrame, pacote: dict) -> Recursos:
             "metrica": pacote.get("metrica"),
             "validacao": pacote.get("cv_selecao", {}),
         },
+        info_dataset={
+            "total": int(len(df)),
+            "ano_min": int(df["release_year"].min()),
+            "ano_max": int(df["release_year"].max()),
+            "pct_bem_avaliados": round(float(df["bem_avaliado"].mean()) * 100, 1) if "bem_avaliado" in df else None,
+            "min_avaliacoes": meta.get("parametros", {}).get("MIN_REVIEWS"),
+            "limiar_bem_avaliado": meta.get("parametros", {}).get("LIMIAR_ALVO"),
+            "filtros": [
+                {"filtro": f.get("filtro"), "removidos": f.get("removidos"), "restantes": f.get("restantes")}
+                for f in meta.get("filtros", [])
+            ],
+            "release": f"{settings.release_repo}@{settings.release_tag}",
+        },
     )
 
 
@@ -60,7 +77,9 @@ def carregar_da_pasta(pasta: Path) -> Recursos:
     tipos = {c: "float32" for c in colunas if c not in ("app_id", "name")}
     df = pd.read_csv(pasta / ARQUIVO_DATASET, dtype=tipos)
     pacote = joblib.load(pasta / ARQUIVO_MODELO)
-    rec = montar_recursos(df, pacote)
+    arquivo_meta = pasta / ARQUIVO_META
+    meta = json.loads(arquivo_meta.read_text(encoding="utf-8")) if arquivo_meta.exists() else {}
+    rec = montar_recursos(df, pacote, meta)
     del df
     gc.collect()
     return rec
