@@ -53,6 +53,29 @@ export const AGENTES = {
   },
 }
 
+// Explicação em linguagem simples de cada ferramenta que os agentes usam (painel do orquestrador).
+export const FERRAMENTAS = {
+  rotear: 'Lê o pedido e decide qual especialista deve cuidar dele.',
+  consolidar: 'Junta o que os especialistas devolveram em uma resposta única.',
+  buscar_jogos: 'Procura jogos no dataset da Steam com os filtros pedidos.',
+  estatisticas: 'Calcula médias, medianas e contagens sobre um grupo de jogos.',
+  preparar_features: 'Transforma o formulário (gêneros, preço, plataformas...) nos números que o modelo entende.',
+  prever_bem_avaliado: 'Roda o Random Forest e devolve a probabilidade de o jogo ter 80%+ de avaliações positivas.',
+  explicar_fatores: 'Mede quanto cada característica empurrou a probabilidade para cima ou para baixo.',
+  perfil_do_jogador: 'Descobre do que você gosta a partir do jogo citado.',
+  buscar_similares: 'Encontra jogos com gêneros, preço e avaliação parecidos.',
+}
+
+// O que cada tipo de passo significa, para a legenda do painel.
+export const TIPOS_PASSO = {
+  agente_inicio: { rotulo: 'Assumiu', texto: 'um agente começou a trabalhar no pedido' },
+  roteamento: { rotulo: 'Encaminhou', texto: 'o supervisor passou a tarefa para um especialista' },
+  ferramenta: { rotulo: 'Ferramenta', texto: 'o agente executou uma função (busca, cálculo, modelo)' },
+  agente_fim: { rotulo: 'Concluiu', texto: 'o agente terminou e devolveu o resultado' },
+  resposta: { rotulo: 'Resposta', texto: 'a resposta final foi entregue' },
+  erro: { rotulo: 'Erro', texto: 'algo falhou nessa etapa' },
+}
+
 export const estado = reactive({
   rodando: false,
   modo: null, // 'api' | 'demo'
@@ -109,6 +132,8 @@ export function registrar(evento) {
     id: ++proximoId,
     tipo,
     agente: agente ?? null,
+    ferramenta: evento.ferramenta ?? null,
+    destino: evento.destino ?? null,
     titulo: (TITULOS[tipo] ?? (() => tipo))(evento),
     detalhe: evento.detalhe ?? (tipo === 'resposta' ? evento.texto : ''),
     tempo: performance.now() - estado.inicio,
@@ -118,6 +143,7 @@ export function registrar(evento) {
 
 // ---------- API real ----------
 async function executarNaApi(pergunta) {
+  if (pergunta.length > 2000) pergunta = pergunta.slice(0, 2000)
   const resposta = await fetch(`${API_URL}/chat/stream`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -207,15 +233,30 @@ function roteiroChat(pergunta) {
   return ev
 }
 
-export async function executarPergunta(pergunta) {
+// opcoes.contexto: texto enviado junto com a pergunta (ex.: o resultado de uma previsão),
+// para o chat de insights poder perguntar sobre ele.
+// opcoes.respostaDemo(pergunta): resposta local usada quando a API estiver fora do ar.
+export async function executarPergunta(pergunta, opcoes = {}) {
+  const { contexto = '', respostaDemo = null } = opcoes
   iniciar(pergunta)
   try {
     try {
-      return await executarNaApi(pergunta)
+      const completa = contexto
+        ? `${pergunta}\n\n[Contexto da tela, use para responder]\n${contexto}`
+        : pergunta
+      return await executarNaApi(completa)
     } catch (erro) {
       // Só cai para a simulação se nada chegou da API.
       if (estado.modo === 'api') throw erro
       estado.modo = 'demo'
+      if (respostaDemo) {
+        return await executarRoteiro([
+          [250, { tipo: 'agente_inicio', agente: 'agente_supervisor', detalhe: 'Lendo a pergunta e o resultado na tela' }],
+          [500, { tipo: 'ferramenta', agente: 'agente_supervisor', ferramenta: 'consolidar', detalhe: 'Respondendo com base no resultado (simulação local)' }],
+          [400, { tipo: 'agente_fim', agente: 'agente_supervisor', detalhe: 'Resposta pronta' }],
+          [200, { tipo: 'resposta', texto: `[DEMO] ${respostaDemo(pergunta)}` }],
+        ])
+      }
       return await executarRoteiro(roteiroChat(pergunta))
     }
   } catch (erro) {

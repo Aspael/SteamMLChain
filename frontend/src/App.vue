@@ -7,12 +7,13 @@ import Icone from '@/componentes/Icone.vue'
 <template>
   <header class="topo">
     <div class="interno">
-      <RouterLink to="/" class="logo">
+      <RouterLink to="/inicio" class="logo">
         STEAM<b>AGENT</b>
       </RouterLink>
       <nav>
+        <RouterLink to="/inicio"><Icone nome="casa" :tamanho="17" /> Início</RouterLink>
         <RouterLink to="/jogos"><Icone nome="banco" :tamanho="17" /> Explorar jogos</RouterLink>
-        <RouterLink to="/previsao"><Icone nome="grafico" :tamanho="17" /> Previsão de avaliação</RouterLink>
+        <RouterLink to="/ferramentas"><Icone nome="maleta" :tamanho="17" /> Ferramentas</RouterLink>
       </nav>
       <MoedaSeletor />
       <StatusApi />
@@ -65,5 +66,6 @@ nav a.router-link-active { color: var(--destaque); border-bottom-color: var(--de
   .interno { gap: 1rem; }
   .logo { font-size: 1.1rem; }
   nav { gap: 1rem; }
+  nav a { font-size: 0.8rem; }
 }
 </style>
