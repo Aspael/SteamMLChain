@@ -12,7 +12,8 @@ from steam_agent.orchestrator.eventos import definir_emissor, emitir, resetar_em
 
 
 def criar_llm() -> BaseChatModel:
-    return init_chat_model(settings.llm_model, temperature=settings.llm_temperature)
+    extras = {} if settings.llm_temperature is None else {"temperature": settings.llm_temperature}
+    return init_chat_model(settings.llm_model, **extras)
 
 
 def criar_grafo(llm: BaseChatModel | None = None):
