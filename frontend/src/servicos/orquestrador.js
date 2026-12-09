@@ -11,11 +11,46 @@
 // Se a rota não existir ou a API estiver fora do ar, o front roda uma simulação (modo DEMO).
 import { reactive } from 'vue'
 import { API_URL } from './api'
+import { JOGOS_DEMO } from './dadosDemo'
+import { eventosRecomendacao, jogoCitado, recomendarParecidos } from './recomendacao'
 
 export const AGENTES = {
-  agente_supervisor: { nome: 'Supervisor', sigla: 'SUP', cor: '#66c0f4' },
-  agente_dados: { nome: 'Dados', sigla: 'DAD', cor: '#a4d007' },
-  agente_modelo: { nome: 'Modelo ML', sigla: 'MOD', cor: '#b77cf2' },
+  agente_supervisor: {
+    nome: 'Atlas',
+    papel: 'Supervisor',
+    sigla: 'ATL',
+    icone: 'rede',
+    cor: '#66c0f4',
+    funcao: 'Recebe sua pergunta, decide qual agente aciona e junta tudo na resposta final.',
+    ferramentas: ['rotear', 'consolidar'],
+  },
+  agente_dados: {
+    nome: 'Scout',
+    papel: 'Analista de dados',
+    sigla: 'SCT',
+    icone: 'banco',
+    cor: '#a4d007',
+    funcao: 'Vasculha o dataset da Steam: busca jogos, filtra e calcula estatísticas.',
+    ferramentas: ['buscar_jogos', 'estatisticas'],
+  },
+  agente_modelo: {
+    nome: 'Oráculo',
+    papel: 'Modelo de ML',
+    sigla: 'ORC',
+    icone: 'chip',
+    cor: '#b77cf2',
+    funcao: 'Usa o modelo campeão para fazer previsões e simular cenários de preço.',
+    ferramentas: ['preparar_features', 'prever'],
+  },
+  agente_recomendacao: {
+    nome: 'Nexus',
+    papel: 'Recomendação',
+    sigla: 'NXS',
+    icone: 'brilho',
+    cor: '#ff8f4d',
+    funcao: 'Descobre do que você gosta e indica jogos parecidos por gênero, preço e avaliação.',
+    ferramentas: ['perfil_do_jogador', 'buscar_similares'],
+  },
 }
 
 export const estado = reactive({
@@ -27,7 +62,7 @@ export const estado = reactive({
   passos: [],
   inicio: 0,
   duracao: 0,
-  aberto: true,
+  aberto: false, // abre sozinho quando uma execução começa
 })
 
 let proximoId = 0
@@ -130,8 +165,9 @@ export async function executarRoteiro(eventos) {
 
 function roteiroChat(pergunta) {
   const p = pergunta.toLowerCase()
+  const querRecomendacao = /recomend|parecid|similar|gostei|curti|indica|sugere|sugest|o que (mais )?jogar/.test(p)
   const querModelo = /prev|simul|estim|quanto|custar|pre[çc]o ideal|modelo/.test(p)
-  const querDados = !querModelo || /compar|m[ée]dia|top|lista|quais/.test(p)
+  const querDados = (!querModelo && !querRecomendacao) || /compar|m[ée]dia|top|lista|quais/.test(p)
 
   const ev = [
     [250, { tipo: 'agente_inicio', agente: 'agente_supervisor', detalhe: 'Analisando a intenção da pergunta' }],
@@ -154,12 +190,21 @@ function roteiroChat(pergunta) {
       [400, { tipo: 'agente_fim', agente: 'agente_modelo', detalhe: 'Previsão enviada ao supervisor' }],
     )
   }
+  let texto = `[DEMO] Resposta simulada para: "${pergunta}". Quando a API tiver a rota /chat/stream, a resposta real dos agentes aparece aqui.`
+  if (querRecomendacao) {
+    const base = jogoCitado(pergunta)
+    const recs = base
+      ? recomendarParecidos(base)
+      : [...JOGOS_DEMO].sort((a, b) => b.avaliacao - a.avaliacao).slice(0, 4).map((jogo) => ({ jogo, score: jogo.avaliacao / 100 }))
+    ev.push(...eventosRecomendacao(base, recs))
+    const lista = recs.map((r, i) => `${i + 1}. ${r.jogo.nome} (${Math.round(r.score * 100)}% de afinidade)`).join('\n')
+    texto = base
+      ? `[DEMO] Se você curtiu ${base.nome}, o Nexus recomenda:\n${lista}`
+      : `[DEMO] Não achei um jogo de referência na pergunta, então aqui vão os mais bem avaliados:\n${lista}\n\nDica: cite um jogo (ex.: "gostei de Hades") para recomendações parecidas.`
+  }
   ev.push(
     [600, { tipo: 'agente_fim', agente: 'agente_supervisor', detalhe: 'Consolidando a resposta' }],
-    [300, {
-      tipo: 'resposta',
-      texto: `[DEMO] Resposta simulada para: "${pergunta}". Quando a API tiver a rota /chat/stream, a resposta real dos agentes aparece aqui.`,
-    }],
+    [300, { tipo: 'resposta', texto }],
   )
   return ev
 }

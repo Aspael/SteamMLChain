@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { verificarSaude } from '@/servicos/api'
+import Icone from '@/componentes/Icone.vue'
 
 // No plano gratuito do Render a API dorme; a primeira resposta pode demorar.
 const status = ref('verificando')
@@ -16,7 +17,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <span class="status" :class="status"><i />API {{ status }}</span>
+  <span class="status" :class="status"><Icone nome="servidor" :tamanho="14" /><i />API {{ status }}</span>
 </template>
 
 <style scoped>

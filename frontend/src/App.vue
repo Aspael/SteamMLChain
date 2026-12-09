@@ -1,19 +1,20 @@
 <script setup>
 import StatusApi from '@/componentes/StatusApi.vue'
 import OrquestradorPainel from '@/componentes/OrquestradorPainel.vue'
+import ChatAgentes from '@/componentes/ChatAgentes.vue'
+import Icone from '@/componentes/Icone.vue'
 </script>
 
 <template>
   <header class="topo">
     <div class="interno">
       <RouterLink to="/" class="logo">
-        <span class="logo-icone">◈</span>
-        <span>STEAM<b>AGENT</b></span>
+        <span class="logo-icone"><Icone nome="controle" :tamanho="22" /></span>
+        <span class="logo-texto">STEAM<b>AGENT</b></span>
       </RouterLink>
       <nav>
-        <RouterLink to="/chat">Chat</RouterLink>
-        <RouterLink to="/jogos">Jogos</RouterLink>
-        <RouterLink to="/previsao">Previsão</RouterLink>
+        <RouterLink to="/jogos"><Icone nome="loja" :tamanho="17" /> Loja de jogos</RouterLink>
+        <RouterLink to="/previsao"><Icone nome="grafico" :tamanho="17" /> Previsão</RouterLink>
       </nav>
       <StatusApi />
     </div>
@@ -24,6 +25,7 @@ import OrquestradorPainel from '@/componentes/OrquestradorPainel.vue'
   </main>
 
   <OrquestradorPainel />
+  <ChatAgentes />
 </template>
 
 <style scoped>
@@ -45,11 +47,16 @@ import OrquestradorPainel from '@/componentes/OrquestradorPainel.vue'
 }
 .logo { display: flex; align-items: center; gap: 0.5rem; color: #fff; text-decoration: none; font-size: 1.3rem; letter-spacing: 0.08em; }
 .logo b { color: var(--destaque); font-weight: 700; }
-.logo-icone { font-size: 1.6rem; color: var(--destaque); text-shadow: 0 0 10px rgba(102, 192, 244, 0.6); }
+.logo-icone {
+  width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%;
+  color: #fff; background: radial-gradient(circle at 30% 30%, #67c1f5, #1a5a85 70%);
+  box-shadow: 0 0 12px rgba(102, 192, 244, 0.55), inset 0 0 0 2px rgba(255, 255, 255, 0.15);
+}
 nav { display: flex; gap: 1.8rem; flex: 1; height: 100%; }
 nav a {
   display: flex;
   align-items: center;
+  gap: 0.45rem;
   color: #dcdedf;
   text-decoration: none;
   text-transform: uppercase;
@@ -64,7 +71,7 @@ nav a.router-link-active { color: var(--destaque); border-bottom-color: var(--de
 
 @media (max-width: 700px) {
   .interno { gap: 1rem; }
-  .logo span:last-child { display: none; }
+  .logo-texto { display: none; }
   nav { gap: 1rem; }
 }
 </style>

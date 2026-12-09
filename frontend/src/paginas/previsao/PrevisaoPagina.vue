@@ -1,6 +1,7 @@
 <script setup>
 import { reactive, ref } from 'vue'
 import { GENEROS } from '@/servicos/dadosDemo'
+import Icone from '@/componentes/Icone.vue'
 import { estado, executarTarefaDemo } from '@/servicos/orquestrador'
 
 const entrada = reactive({
@@ -60,7 +61,7 @@ const maiorFator = () => Math.max(...resultado.value.fatores.map((f) => Math.abs
 
 <template>
   <section>
-    <h1>Previsão do modelo</h1>
+    <h1 class="titulo"><Icone nome="grafico" :tamanho="26" /> Previsão do modelo</h1>
     <p class="sub">
       Descreva um jogo e o agente de modelo estima o preço.
       <span class="selo-demo">DEMO</span>
@@ -68,7 +69,7 @@ const maiorFator = () => Math.max(...resultado.value.fatores.map((f) => Math.abs
 
     <div class="layout">
       <form class="formulario cartao" @submit.prevent="prever">
-        <div class="titulo-secao">Seu jogo</div>
+        <div class="titulo-secao"><Icone nome="controle" :tamanho="14" /> Seu jogo</div>
 
         <label>Nome (opcional)
           <input v-model="entrada.nome" placeholder="Ex.: Lendas do Cerrado" />
@@ -119,12 +120,13 @@ const maiorFator = () => Math.max(...resultado.value.fatores.map((f) => Math.abs
         </label>
 
         <button class="btn btn-verde grande" :disabled="estado.rodando || !entrada.generos.length || !entrada.plataformas.length">
-          {{ estado.rodando ? 'Calculando...' : '▶ Prever preço' }}
+          <Icone :nome="estado.rodando ? 'chip' : 'play'" :tamanho="16" />
+          {{ estado.rodando ? 'Calculando...' : 'Prever preço' }}
         </button>
       </form>
 
       <div class="resultado cartao">
-        <div class="titulo-secao">Resultado</div>
+        <div class="titulo-secao"><Icone nome="alvo" :tamanho="14" /> Resultado</div>
 
         <div v-if="estado.rodando && !resultado" class="carregando">
           <div class="barra"><i /></div>
@@ -132,7 +134,7 @@ const maiorFator = () => Math.max(...resultado.value.fatores.map((f) => Math.abs
         </div>
 
         <div v-else-if="!resultado" class="vazio">
-          <div class="controle">🎮</div>
+          <div class="controle"><Icone nome="controle" :tamanho="56" :traco="1.5" /></div>
           <p>Preencha o formulário e clique em <b>Prever preço</b>.</p>
         </div>
 
@@ -149,7 +151,7 @@ const maiorFator = () => Math.max(...resultado.value.fatores.map((f) => Math.abs
             <b>{{ Math.round(resultado.confianca * 100) }}%</b>
           </div>
 
-          <div class="titulo-secao">O que mais pesou</div>
+          <div class="titulo-secao"><Icone nome="ordenar" :tamanho="14" /> O que mais pesou</div>
           <ul class="fatores">
             <li v-for="f in resultado.fatores" :key="f.nome">
               <span class="nome">{{ f.nome }}</span>
@@ -184,11 +186,13 @@ label, .campo { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0
 .chip.ativo { background: var(--destaque); border-color: var(--destaque); color: #fff; }
 .check { flex-direction: row; align-items: center; gap: 0.5rem; color: var(--texto); }
 .slider { padding: 0; accent-color: var(--destaque); box-shadow: none; border: none; background: none; }
-.grande { padding: 0.8rem; font-size: 1rem; letter-spacing: 0.04em; }
+.grande { display: flex; justify-content: center; align-items: center; gap: 0.5rem; padding: 0.8rem; font-size: 1rem; letter-spacing: 0.04em; }
 
 .resultado { padding: 1.2rem; min-height: 360px; }
 .vazio, .carregando { text-align: center; color: var(--texto-fraco); padding: 3rem 1rem; }
-.controle { font-size: 3rem; opacity: 0.5; }
+.controle { opacity: 0.4; color: var(--destaque); }
+.titulo { display: flex; align-items: center; gap: 0.6rem; }
+.titulo .icone { color: var(--destaque); }
 .barra { height: 6px; background: #0e141b; border-radius: 3px; overflow: hidden; }
 .barra i { display: block; height: 100%; width: 35%; background: linear-gradient(90deg, transparent, var(--destaque), transparent); animation: varre 1s linear infinite; }
 
