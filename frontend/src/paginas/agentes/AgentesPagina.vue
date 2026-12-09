@@ -1,6 +1,5 @@
 <script setup>
 import ChatPainel from '@/componentes/ChatPainel.vue'
-import Icone from '@/componentes/Icone.vue'
 import OrquestradorPainel from '@/componentes/OrquestradorPainel.vue'
 import { AGENTES, FERRAMENTAS, estado } from '@/servicos/orquestrador'
 
@@ -16,7 +15,7 @@ const sugestoes = [
 
 <template>
   <section>
-    <h1 class="titulo"><Icone nome="chat" :tamanho="26" /> Conversar com os agentes</h1>
+    <h1 class="titulo">Conversar com os agentes</h1>
     <p class="sub">
       Pergunte em português, do seu jeito. O <b>Atlas</b> entende o que você quer e chama quem sabe responder:
       o <b :style="{ color: AGENTES.agente_dados.cor }">Scout</b> para dados e estatísticas,
@@ -29,12 +28,12 @@ const sugestoes = [
 
       <div class="coluna">
         <div class="equipe cartao">
-          <div class="titulo-secao"><Icone nome="usuarios" :tamanho="14" /> A equipe</div>
+          <div class="titulo-secao">A equipe</div>
           <article
             v-for="a in agentes" :key="a.id" class="agente"
             :class="{ trabalhando: estado.rodando && estado.agenteAtivo === a.id }" :style="{ '--cor': a.cor }"
           >
-            <span class="avatar"><Icone :nome="a.icone" :tamanho="18" /></span>
+            <span class="avatar">{{ a.nome[0] }}</span>
             <div>
               <strong>{{ a.nome }} <small>· {{ a.papel }}</small></strong>
               <p>{{ a.funcao }}</p>
@@ -60,7 +59,7 @@ const sugestoes = [
 .equipe { padding: 1.2rem; display: flex; flex-direction: column; gap: 0.6rem; }
 .agente { display: flex; gap: 0.7rem; padding: 0.5rem; border-radius: 3px; border-left: 3px solid transparent; transition: background 0.2s; }
 .agente.trabalhando { background: rgba(102, 192, 244, 0.08); border-left-color: var(--cor); }
-.avatar { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 4px; color: #fff; background: linear-gradient(135deg, var(--cor), #0e141b); }
+.avatar { font-weight: 700; display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 4px; color: #fff; background: linear-gradient(135deg, var(--cor), #0e141b); }
 .agente strong { color: var(--cor); font-weight: 600; font-size: 0.9rem; }
 .agente small { color: var(--texto-fraco); font-weight: 400; }
 .agente p { margin: 0.15rem 0 0.35rem; font-size: 0.8rem; line-height: 1.4; }

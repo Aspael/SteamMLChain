@@ -3,7 +3,6 @@ import { computed, ref, watch } from 'vue'
 import BuscaJogo from '@/componentes/BuscaJogo.vue'
 import ChatPainel from '@/componentes/ChatPainel.vue'
 import GeneroTag from '@/componentes/GeneroTag.vue'
-import Icone from '@/componentes/Icone.vue'
 import InsightsLista from '@/componentes/InsightsLista.vue'
 import OrquestradorPainel from '@/componentes/OrquestradorPainel.vue'
 import { preverAvaliacao } from '@/servicos/api'
@@ -107,9 +106,9 @@ const sugestoesChat = computed(() => (comparado.value
 
 <template>
   <section>
-    <nav class="trilha"><RouterLink to="/ferramentas"><Icone nome="maleta" :tamanho="13" /> Ferramentas</RouterLink> <Icone nome="seta-dir" :tamanho="12" /> Comparar dois jogos</nav>
+    <nav class="trilha"><RouterLink to="/ferramentas">Ferramentas</RouterLink> <span>/</span> Comparar dois jogos</nav>
     <h1 class="titulo">
-      <Icone nome="balanca" :tamanho="26" /> Comparar dois jogos
+      Comparar dois jogos
       <span v-if="comparado?.modo === 'demo'" class="selo-demo">DEMO</span>
     </h1>
     <p class="sub">
@@ -120,7 +119,7 @@ const sugestoesChat = computed(() => (comparado.value
     <div class="layout">
       <div class="coluna">
         <div class="cartao escolha">
-          <div class="titulo-secao"><Icone nome="controle" :tamanho="14" /> Escolha os jogos</div>
+          <div class="titulo-secao">Escolha os jogos</div>
           <div class="duelo">
             <BuscaJogo v-model="jogoA" rotulo="Jogo A" :cor="COR_A" />
             <span class="versus">VS</span>
@@ -128,18 +127,18 @@ const sugestoesChat = computed(() => (comparado.value
           </div>
           <div class="botoes">
             <button class="btn btn-verde grande" :disabled="!jogoA || !jogoB || estado.rodando || aguardandoApi || jogoA.id === jogoB.id" @click="comparar">
-              <Icone :nome="estado.rodando ? 'chip' : 'balanca'" :tamanho="16" />
+              
               {{ estado.rodando || aguardandoApi ? 'Comparando...' : 'Comparar' }}
             </button>
             <button v-if="!jogoA && !jogoB" type="button" class="btn btn-escuro" @click="exemplo">Usar exemplo</button>
           </div>
-          <p v-if="jogoA && jogoB && jogoA.id === jogoB.id" class="aviso"><Icone nome="info" :tamanho="14" /> Escolha dois jogos diferentes.</p>
-          <p v-if="aguardandoApi" class="aviso"><Icone nome="info" :tamanho="14" /> Consultando a API... se ela estava dormindo (plano gratuito do Render), pode levar até ~50 s.</p>
-          <p v-if="aviso" class="aviso"><Icone nome="info" :tamanho="14" /> {{ aviso }}</p>
+          <p v-if="jogoA && jogoB && jogoA.id === jogoB.id" class="aviso">Escolha dois jogos diferentes.</p>
+          <p v-if="aguardandoApi" class="aviso">Consultando a API... se ela estava dormindo (plano gratuito do Render), pode levar até ~50 s.</p>
+          <p v-if="aviso" class="aviso">{{ aviso }}</p>
         </div>
 
         <div v-if="comparado" class="cartao resultado">
-          <div class="titulo-secao"><Icone nome="ordenar" :tamanho="14" /> Métricas lado a lado</div>
+          <div class="titulo-secao">Métricas lado a lado</div>
           <div class="placar">
             <span :style="{ color: COR_A }">{{ comparado.a.nome }} <b>{{ placar.a }}</b></span>
             <small>vitórias por métrica</small>
@@ -151,19 +150,19 @@ const sugestoesChat = computed(() => (comparado.value
             </thead>
             <tbody>
               <tr v-for="l in linhas" :key="l.nome">
-                <td class="metrica"><Icone :nome="l.icone" :tamanho="14" /> {{ l.nome }}<small v-if="l.dica">{{ l.dica }}</small></td>
-                <td :class="{ vence: l.melhor === 'a' }" :style="{ '--cor': COR_A }">{{ l.a }} <Icone v-if="l.melhor === 'a'" nome="trofeu" :tamanho="13" /></td>
-                <td :class="{ vence: l.melhor === 'b' }" :style="{ '--cor': COR_B }">{{ l.b }} <Icone v-if="l.melhor === 'b'" nome="trofeu" :tamanho="13" /></td>
+                <td class="metrica">{{ l.nome }}<small v-if="l.dica">{{ l.dica }}</small></td>
+                <td :class="{ vence: l.melhor === 'a' }" :style="{ '--cor': COR_A }">{{ l.a }} </td>
+                <td :class="{ vence: l.melhor === 'b' }" :style="{ '--cor': COR_B }">{{ l.b }} </td>
               </tr>
               <tr>
-                <td class="metrica"><Icone nome="etiqueta" :tamanho="14" /> Gêneros</td>
+                <td class="metrica">Gêneros</td>
                 <td><div class="generos"><GeneroTag v-for="g in comparado.a.generos" :key="g" :genero="g" :class="{ comum: comparado.b.generos.includes(g) }" /></div></td>
                 <td><div class="generos"><GeneroTag v-for="g in comparado.b.generos" :key="g" :genero="g" :class="{ comum: comparado.a.generos.includes(g) }" /></div></td>
               </tr>
             </tbody>
           </table>
           <p class="nota">
-            <Icone nome="info" :tamanho="13" />
+            
             A previsão do modelo usa só o perfil (gêneros, preço, plataformas, ano). Idade, conquistas e multiplayer não estão na ficha e entram como valores neutros.
             Gêneros destacados são os que os dois têm em comum.
           </p>
@@ -175,7 +174,7 @@ const sugestoesChat = computed(() => (comparado.value
 
     <div v-if="comparado" class="insights-area">
       <div class="cartao bloco">
-        <div class="titulo-secao"><Icone nome="lampada" :tamanho="14" /> Insights da comparação</div>
+        <div class="titulo-secao">Insights da comparação</div>
         <InsightsLista :itens="insights" />
       </div>
       <ChatPainel

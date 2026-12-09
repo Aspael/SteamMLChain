@@ -1,5 +1,4 @@
 <script setup>
-import Icone from '@/componentes/Icone.vue'
 
 // itens: [{ tipo: 'positivo' | 'negativo' | 'dica' | 'info', icone, titulo, texto }]
 defineProps({ itens: { type: Array, required: true } })
@@ -8,7 +7,6 @@ defineProps({ itens: { type: Array, required: true } })
 <template>
   <ul class="insights">
     <li v-for="(i, n) in itens" :key="n" :class="i.tipo">
-      <span class="icone-insight"><Icone :nome="i.icone" :tamanho="16" /></span>
       <div>
         <strong>{{ i.titulo }}</strong>
         <p>{{ i.texto }}</p>

@@ -3,7 +3,6 @@
 // Com `contexto`, cada pergunta vai junto com o resultado da tela (chat de insights).
 import { nextTick, ref, watch } from 'vue'
 import { AGENTES, estado, executarPergunta } from '@/servicos/orquestrador'
-import Icone from '@/componentes/Icone.vue'
 
 const props = defineProps({
   titulo: { type: String, default: 'Converse com os agentes' },
@@ -52,13 +51,13 @@ async function enviar(pergunta = texto.value) {
 
 <template>
   <section class="chat cartao">
-    <div class="titulo-secao"><Icone nome="chat" :tamanho="14" /> {{ titulo }}</div>
+    <div class="titulo-secao">{{ titulo }}</div>
     <p v-if="descricao" class="descricao">{{ descricao }}</p>
 
     <div ref="historico" class="historico" :style="{ height: altura }">
       <div v-for="(m, i) in mensagens" :key="i" :class="['msg', m.autor === 'usuario' ? 'eu' : 'bot', { erro: m.erro }]">
         <div class="autor" :style="{ color: AGENTES[m.autor]?.cor }">
-          <Icone :nome="m.autor === 'usuario' ? 'usuario' : AGENTES[m.autor].icone" :tamanho="12" />
+          
           {{ m.autor === 'usuario' ? 'Você' : AGENTES[m.autor].nome }}
           <span v-if="m.demo" class="selo-demo">DEMO</span>
         </div>
@@ -75,13 +74,13 @@ async function enviar(pergunta = texto.value) {
     </div>
 
     <div v-if="sugestoes.length" class="sugestoes">
-      <span class="rotulo"><Icone nome="lampada" :tamanho="12" /> Sugestões:</span>
+      <span class="rotulo">Sugestões:</span>
       <button v-for="s in sugestoes" :key="s" type="button" :disabled="estado.rodando" @click="enviar(s)">{{ s }}</button>
     </div>
 
     <form class="entrada" @submit.prevent="enviar()">
       <input v-model="texto" placeholder="Escreva sua pergunta..." :disabled="estado.rodando" maxlength="500" />
-      <button class="btn" :disabled="estado.rodando || !texto.trim()" title="Enviar"><Icone nome="enviar" :tamanho="16" /></button>
+      <button class="btn" :disabled="estado.rodando || !texto.trim()">Enviar</button>
     </form>
   </section>
 </template>

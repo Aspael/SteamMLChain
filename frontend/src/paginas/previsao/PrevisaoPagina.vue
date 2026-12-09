@@ -2,11 +2,10 @@
 import { computed, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import ChatPainel from '@/componentes/ChatPainel.vue'
-import Icone from '@/componentes/Icone.vue'
 import InsightsLista from '@/componentes/InsightsLista.vue'
 import OrquestradorPainel from '@/componentes/OrquestradorPainel.vue'
 import { preverAvaliacao } from '@/servicos/api'
-import { PLATAFORMAS as INFO_PLATAFORMAS, iconeGenero } from '@/servicos/catalogo'
+import { PLATAFORMAS as INFO_PLATAFORMAS } from '@/servicos/catalogo'
 import { GENEROS } from '@/servicos/dadosDemo'
 import { EXPLICA_FATOR, contextoPrevisao, insightsPrevisao, respostaDemoPrevisao, simularCenarios } from '@/servicos/insights'
 import { emReal, formatarCotacao, moeda } from '@/servicos/moeda'
@@ -162,9 +161,9 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
 
 <template>
   <section>
-    <nav class="trilha"><RouterLink to="/ferramentas"><Icone nome="maleta" :tamanho="13" /> Ferramentas</RouterLink> <Icone nome="seta-dir" :tamanho="12" /> Previsão de avaliação</nav>
+    <nav class="trilha"><RouterLink to="/ferramentas">Ferramentas</RouterLink> <span>/</span> Previsão de avaliação</nav>
     <h1 class="titulo">
-      <Icone nome="grafico" :tamanho="26" /> Previsão de avaliação
+      Previsão de avaliação
       <span v-if="modo === 'demo'" class="selo-demo">DEMO</span>
       <span v-else-if="modo === 'api'" class="selo-api">MODELO REAL</span>
     </h1>
@@ -175,12 +174,12 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
       o que ajudou, o que atrapalhou, simulações do tipo "e se...?" e um chat para perguntar sobre o resultado.
     </p>
     <p v-if="origem" class="origem">
-      <Icone nome="info" :tamanho="14" /> Formulário preenchido a partir de <b>{{ origem }}</b>. Ajuste o que quiser e clique em Prever avaliação.
+      Formulário preenchido a partir de <b>{{ origem }}</b>. Ajuste o que quiser e clique em Prever avaliação.
     </p>
 
     <div class="layout">
       <form class="formulario cartao" @submit.prevent="prever">
-        <div class="titulo-secao"><Icone nome="controle" :tamanho="14" /> Seu jogo</div>
+        <div class="titulo-secao">Seu jogo</div>
 
         <label>Nome (opcional)
           <input v-model="entrada.nome" placeholder="Ex.: Lendas do Cerrado" />
@@ -193,7 +192,7 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
               v-for="g in GENEROS" :key="g" type="button"
               :class="['chip', { ativo: entrada.generos.includes(g) }]"
               @click="alternar(entrada.generos, g)"
-            ><Icone :nome="iconeGenero(g)" :tamanho="13" /> {{ g }}</button>
+            >{{ g }}</button>
           </div>
         </div>
 
@@ -204,17 +203,17 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
               v-for="p in PLATAFORMAS" :key="p.id" type="button"
               :class="['chip', { ativo: entrada.plataformas.includes(p.id) }]"
               @click="alternar(entrada.plataformas, p.id)"
-            ><Icone :nome="p.icone" :tamanho="13" /> {{ p.nome }}</button>
+            >{{ p.nome }}</button>
           </div>
         </div>
 
         <div class="linha">
           <label>
-            <span class="rotulo-icone"><Icone :nome="emReal() ? 'cedula' : 'dolar'" :tamanho="13" /> Preço ({{ emReal() ? 'R$' : 'US$' }})</span>
+            <span class="rotulo-icone">Preço ({{ emReal() ? 'R$' : 'US$' }})</span>
             <input v-model.number="precoCampo" type="number" min="0" :max="emReal() ? 6000 : 1000" step="0.01" />
             <small v-if="emReal()" class="conversao">= US$ {{ entrada.preco.toFixed(2) }} para o modelo · {{ formatarCotacao() }}</small>
           </label>
-          <label><span class="rotulo-icone"><Icone nome="calendario" :tamanho="13" /> Ano de lançamento</span>
+          <label><span class="rotulo-icone">Ano de lançamento</span>
             <input v-model.number="entrada.ano" type="number" min="1997" max="2035" />
           </label>
         </div>
@@ -239,16 +238,16 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
         </label>
 
         <button class="btn btn-verde grande" :disabled="estado.rodando || aguardandoApi || !entrada.generos.length || !entrada.plataformas.length">
-          <Icone :nome="estado.rodando ? 'chip' : 'play'" :tamanho="16" />
+          
           {{ estado.rodando || aguardandoApi ? 'Calculando...' : 'Prever avaliação' }}
         </button>
       </form>
 
       <div class="coluna">
         <div class="resultado cartao">
-          <div class="titulo-secao"><Icone nome="alvo" :tamanho="14" /> Resultado</div>
+          <div class="titulo-secao">Resultado</div>
 
-          <p v-if="aviso" class="aviso"><Icone nome="info" :tamanho="14" /> {{ aviso }}</p>
+          <p v-if="aviso" class="aviso">{{ aviso }}</p>
 
           <div v-if="aguardandoApi" class="carregando">
             <div class="barra"><i /></div>
@@ -261,7 +260,6 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
           </div>
 
           <div v-else-if="!resultado" class="vazio">
-            <div class="controle"><Icone nome="controle" :tamanho="56" :traco="1.5" /></div>
             <p>Preencha o formulário e clique em <b>Prever avaliação</b>.</p>
           </div>
 
@@ -274,7 +272,7 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
               <span class="faixa">"Bem avaliado" = {{ resultado.definicao }}</span>
             </div>
 
-            <div class="titulo-secao"><Icone nome="ordenar" :tamanho="14" /> O que mais pesou</div>
+            <div class="titulo-secao">O que mais pesou</div>
             <p class="explica">Pontos percentuais que cada característica soma ou tira, comparado a um jogo típico do dataset.</p>
             <ul class="fatores">
               <li v-for="f in resultado.fatores" :key="f.nome" :title="`${EXPLICA_FATOR[f.nome] ?? f.nome}: ${f.valor >= 0 ? 'soma' : 'tira'} ${Math.abs(f.valor).toFixed(1)} pontos percentuais`">
@@ -292,7 +290,7 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
             </ul>
 
             <p class="modelo-info">
-              <Icone nome="chip" :tamanho="13" />
+              
               Modelo: {{ resultado.modelo?.nome }}
               <template v-if="roc"> · ROC AUC {{ roc.toFixed(3) }} na validação</template>
               · estimativa estatística, não garantia.
@@ -308,17 +306,17 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
     <div v-if="resultado" class="insights-area">
       <div class="coluna">
         <div class="cartao bloco">
-          <div class="titulo-secao"><Icone nome="lampada" :tamanho="14" /> Insights do resultado</div>
+          <div class="titulo-secao">Insights do resultado</div>
           <InsightsLista :itens="insights" />
         </div>
 
         <div class="cartao bloco">
-          <div class="titulo-secao"><Icone nome="trocar" :tamanho="14" /> E se...? Simulações no modelo</div>
+          <div class="titulo-secao">E se...? Simulações no modelo</div>
           <p class="explica">Cada linha é o seu jogo com <b>uma</b> mudança, rodado de novo no modelo. Clique em <b>Aplicar</b> para usar a mudança no formulário.</p>
           <div v-if="carregandoCenarios" class="carregando"><div class="barra"><i /></div><p>Testando variações...</p></div>
           <ul v-else class="cenarios">
             <li v-for="c in cenarios" :key="c.nome">
-              <Icone :nome="c.icone" :tamanho="15" class="icone-cenario" />
+              
               <span class="nome">{{ c.nome }}</span>
               <div class="trilho">
                 <i :class="c.delta >= 0 ? 'pos' : 'neg'" :style="{ width: (Math.abs(c.delta) / maiorDelta()) * 50 + '%' }" />
@@ -360,8 +358,7 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
 .bloco { padding: 1.2rem; }
 .explica b { color: var(--texto); }
 .cenarios { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
-.cenarios li { display: grid; grid-template-columns: 18px minmax(0, 1.6fr) minmax(0, 1fr) 82px auto; align-items: center; gap: 0.55rem; font-size: 0.8rem; }
-.icone-cenario { color: var(--texto-fraco); }
+.cenarios li { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 82px auto; align-items: center; gap: 0.55rem; font-size: 0.8rem; }
 .cenarios .num small { font-size: 0.68rem; opacity: 0.8; }
 .aplicar { background: rgba(103, 193, 245, 0.1); color: var(--destaque); border: 1px solid rgba(103, 193, 245, 0.25); border-radius: 2px; padding: 0.2rem 0.5rem; font-size: 0.72rem; cursor: pointer; }
 .aplicar:hover:not(:disabled) { background: var(--destaque); color: #fff; }

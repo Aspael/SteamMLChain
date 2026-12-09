@@ -1,7 +1,6 @@
 <script setup>
 // Botões de página: ‹ 1 … 4 5 [6] 7 8 … 120 ›
 import { computed } from 'vue'
-import Icone from '@/componentes/Icone.vue'
 
 const props = defineProps({
   pagina: { type: Number, required: true },
@@ -29,14 +28,14 @@ const ir = (p) => {
 <template>
   <nav v-if="totalPaginas > 1" class="paginacao" aria-label="Páginas">
     <button class="seta" :disabled="pagina === 1" title="Página anterior" @click="ir(pagina - 1)">
-      <Icone nome="seta-esq" :tamanho="16" />
+      &lsaquo;
     </button>
     <template v-for="item in itens" :key="item">
       <span v-if="typeof item === 'string'" class="reticencias">…</span>
       <button v-else :class="{ atual: item === pagina }" @click="ir(item)">{{ item.toLocaleString('pt-BR') }}</button>
     </template>
     <button class="seta" :disabled="pagina === totalPaginas" title="Próxima página" @click="ir(pagina + 1)">
-      <Icone nome="seta-dir" :tamanho="16" />
+      &rsaquo;
     </button>
   </nav>
 </template>

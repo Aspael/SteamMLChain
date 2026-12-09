@@ -1,7 +1,6 @@
 <script setup>
 import StatusApi from '@/componentes/StatusApi.vue'
 import MoedaSeletor from '@/componentes/MoedaSeletor.vue'
-import Icone from '@/componentes/Icone.vue'
 </script>
 
 <template>
@@ -11,9 +10,9 @@ import Icone from '@/componentes/Icone.vue'
         STEAM<b>AGENT</b>
       </RouterLink>
       <nav>
-        <RouterLink to="/inicio"><Icone nome="casa" :tamanho="17" /> Início</RouterLink>
-        <RouterLink to="/jogos"><Icone nome="banco" :tamanho="17" /> Explorar jogos</RouterLink>
-        <RouterLink to="/ferramentas"><Icone nome="maleta" :tamanho="17" /> Ferramentas</RouterLink>
+        <RouterLink to="/inicio">Início</RouterLink>
+        <RouterLink to="/jogos">Explorar jogos</RouterLink>
+        <RouterLink to="/ferramentas">Ferramentas</RouterLink>
       </nav>
       <MoedaSeletor />
       <StatusApi />

@@ -25,7 +25,7 @@ onBeforeUnmount(() => document.removeEventListener('click', fecharFora))
     </button>
     <Transition name="balao">
       <div v-if="aberto" class="balao" :class="lado" role="dialog">
-        <strong class="titulo-balao"><Icone nome="info" :tamanho="14" /> {{ titulo }}</strong>
+        <strong class="titulo-balao">{{ titulo }}</strong>
         <div class="conteudo"><slot /></div>
       </div>
     </Transition>
