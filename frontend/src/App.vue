@@ -13,7 +13,7 @@ import Icone from '@/componentes/Icone.vue'
       </RouterLink>
       <nav>
         <RouterLink to="/jogos"><Icone nome="banco" :tamanho="17" /> Explorar jogos</RouterLink>
-        <RouterLink to="/previsao"><Icone nome="grafico" :tamanho="17" /> Previsão de preço</RouterLink>
+        <RouterLink to="/previsao"><Icone nome="grafico" :tamanho="17" /> Previsão de avaliação</RouterLink>
       </nav>
       <StatusApi />
     </div>

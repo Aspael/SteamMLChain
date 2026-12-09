@@ -39,8 +39,8 @@ export const AGENTES = {
     sigla: 'ORC',
     icone: 'chip',
     cor: '#b77cf2',
-    funcao: 'Usa o modelo campeão para fazer previsões e simular cenários de preço.',
-    ferramentas: ['preparar_features', 'prever'],
+    funcao: 'Usa o modelo campeão (Random Forest) para estimar a chance de um jogo ser bem avaliado.',
+    ferramentas: ['preparar_features', 'prever_bem_avaliado'],
   },
   agente_recomendacao: {
     nome: 'Nexus',
@@ -164,7 +164,7 @@ export async function executarRoteiro(eventos) {
 function roteiroChat(pergunta) {
   const p = pergunta.toLowerCase()
   const querRecomendacao = /recomend|parecid|similar|gostei|curti|indica|sugere|sugest|o que (mais )?jogar/.test(p)
-  const querModelo = /prev|simul|estim|quanto|custar|pre[çc]o ideal|modelo/.test(p)
+  const querModelo = /prev|simul|estim|chance|bem avaliad|tende|sucesso|modelo/.test(p)
   const querDados = (!querModelo && !querRecomendacao) || /compar|m[ée]dia|top|lista|quais/.test(p)
 
   const ev = [
@@ -181,14 +181,14 @@ function roteiroChat(pergunta) {
   }
   if (querModelo) {
     ev.push(
-      [600, { tipo: 'roteamento', agente: 'agente_supervisor', destino: 'agente_modelo', detalhe: 'Pedido de previsão/simulação' }],
+      [600, { tipo: 'roteamento', agente: 'agente_supervisor', destino: 'agente_modelo', detalhe: 'Pedido de previsão' }],
       [300, { tipo: 'agente_inicio', agente: 'agente_modelo', detalhe: 'Carregando o modelo campeão' }],
       [700, { tipo: 'ferramenta', agente: 'agente_modelo', ferramenta: 'preparar_features', detalhe: 'gêneros, plataformas e preço normalizados' }],
-      [900, { tipo: 'ferramenta', agente: 'agente_modelo', ferramenta: 'prever', detalhe: 'inferência concluída' }],
+      [900, { tipo: 'ferramenta', agente: 'agente_modelo', ferramenta: 'prever_bem_avaliado', detalhe: 'inferência concluída' }],
       [400, { tipo: 'agente_fim', agente: 'agente_modelo', detalhe: 'Previsão enviada ao supervisor' }],
     )
   }
-  let texto = `[DEMO] Resposta simulada para: "${pergunta}". Quando a API tiver a rota /chat/stream, a resposta real dos agentes aparece aqui.`
+  let texto = `[DEMO] Resposta simulada para: "${pergunta}". A API está offline (ou sem chave do LLM); com ela no ar, a resposta real dos agentes aparece aqui.`
   if (querRecomendacao) {
     const base = jogoCitado(pergunta)
     const recs = base
@@ -232,6 +232,18 @@ export async function executarTarefaDemo(titulo, eventos) {
   estado.modo = 'demo'
   try {
     return await executarRoteiro(eventos)
+  } finally {
+    finalizar()
+  }
+}
+
+// Mostra no painel os passos que a API devolveu (ex.: POST /previsao), no ritmo em que aconteceram
+// (com um mínimo por passo para dar tempo de ver).
+export async function reproduzirPassosDaApi(titulo, passos) {
+  iniciar(titulo)
+  estado.modo = 'api'
+  try {
+    await executarRoteiro(passos.map(({ ms = 0, ...evento }) => [Math.max(ms, 180), evento]))
   } finally {
     finalizar()
   }

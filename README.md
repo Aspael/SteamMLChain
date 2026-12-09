@@ -4,7 +4,10 @@ Sistema multiagente (LangChain + LangGraph) que responde perguntas sobre jogos d
 usando o dataset e o modelo campeão da release
 [ML-STEAMCOST v1.0.0](https://github.com/Aspael/ML-STEAMCOST/releases/tag/v1.0.0).
 
-> Status: apenas estrutura de pastas. Nenhum código implementado ainda.
+> Status: base do backend pronta (API + agentes + modelo) e frontend conectado.
+
+O modelo campeão (Random Forest, ROC AUC 0,775) estima a **chance de um jogo ser bem avaliado**
+na Steam (≥ 80% de avaliações positivas). Ele **não** prevê preço.
 
 ## Agentes
 
@@ -12,7 +15,8 @@ usando o dataset e o modelo campeão da release
 |---|---|
 | `agente_supervisor` | Recebe a pergunta do usuário e decide qual agente acionar |
 | `agente_dados` | Consulta o dataset: busca de jogos e estatísticas |
-| `agente_modelo` | Usa o modelo de ML: previsões e simulações |
+| `agente_modelo` | Usa o modelo de ML: chance de um jogo ser bem avaliado |
+| `agente_recomendacao` | Recomenda jogos parecidos (gêneros/tags, preço, avaliação) |
 
 ## Estrutura
 
@@ -50,13 +54,53 @@ usando o dataset e o modelo campeão da release
     └── tools/
 ```
 
+## API
+
+| Método | Rota | O que faz | Usa LLM? |
+|---|---|---|---|
+| GET | `/health` | health check do Render | não |
+| GET | `/status` | dataset/modelo carregados? LLM configurado? | não |
+| GET | `/agentes` | nome, papel e ferramentas de cada agente | não |
+| GET | `/jogos?busca=&genero=&ordem=&limite=&offset=` | busca no dataset + resumo (total, preço médio, avaliação média, gratuitos) | não |
+| GET | `/jogos/generos` | gêneros aceitos | não |
+| GET | `/jogos/{app_id}` | um jogo | não |
+| GET | `/jogos/{app_id}/parecidos` | jogos parecidos (Nexus) | não |
+| POST | `/previsao` | chance de ser bem avaliado + fatores + passos para o painel | não |
+| POST | `/chat/stream` | pergunta livre: supervisor → agentes → resposta, em NDJSON | **sim** |
+
+Documentação interativa em `http://localhost:8000/docs`.
+
+`/chat/stream` devolve uma linha JSON por evento (`agente_inicio`, `roteamento`, `ferramenta`,
+`agente_fim`, `resposta`, `erro`), o mesmo formato que o painel do orquestrador do front desenha.
+Ver `src/steam_agent/orchestrator/eventos.py`.
+
+Na primeira execução a API baixa a release (~200 MB) para `DATA_DIR` em segundo plano. Até
+terminar, as rotas de dados respondem `503` e o front usa o modo DEMO.
+
+### Como o código está organizado
+
+```
+src/steam_agent/
+├── api/main.py, rotas/, schemas/   FastAPI
+├── data/release.py                 download da release
+├── data/recursos.py                carrega dataset + modelo (uma vez, em segundo plano)
+├── data/catalogo.py                busca, estatísticas, similares
+├── data/previsao.py                monta as 145 features e chama o modelo
+├── tools/                          LangChain tools (dados, modelo, recomendação)
+├── prompts/                        prompt de sistema de cada agente
+├── agentes/agente_*/               cada agente (create_agent) + registro.py
+├── orchestrator/grafo.py           supervisor (LangGraph) e execução com eventos
+└── agent.py                        grafo exposto para `langgraph dev`
+```
+
 ## Rodando localmente
 
 ```bash
 # API
 pip install -e ".[dev]"
 cp .env.example .env              # preencha ANTHROPIC_API_KEY
-uvicorn steam_agent.api.main:app --reload        # http://localhost:8000/health
+uvicorn steam_agent.api.main:app --reload        # http://localhost:8000/docs
+pytest                                           # testes (dataset e LLM falsos, não baixa nada)
 
 # Frontend
 cd frontend
@@ -80,6 +124,10 @@ npm run dev                       # http://localhost:5173
 **Vercel:** importe o repositório com Root Directory = `frontend` e defina
 `VITE_API_URL` com a URL `https://<servico>.onrender.com`.
 
+> **Memória:** com o modelo carregado a API usa ~400 MB, com pico de ~570 MB ao iniciar.
+> O plano gratuito do Render tem 512 MB, então pode faltar memória. Saídas: um plano com
+> mais RAM ou um modelo mais leve (menos árvores / `min_samples_leaf` maior) na release.
+>
 > No plano gratuito o Render hiberna após ~15 min sem uso (primeira resposta ~50 s) e o
 > disco é apagado a cada deploy/reinício: os arquivos da release precisam ser baixados na
 > inicialização.

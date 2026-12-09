@@ -1,15 +1,24 @@
 // Cliente único para falar com a API no Render.
 export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '')
 
-async function requisicao(caminho, opcoes = {}) {
-  const resposta = await fetch(`${API_URL}${caminho}`, {
-    headers: { 'Content-Type': 'application/json', ...opcoes.headers },
-    ...opcoes,
-  })
-  if (!resposta.ok) {
-    throw new Error(`Erro ${resposta.status} em ${caminho}`)
+// Sem resposta em `tempoLimite` ms, a chamada falha e a tela usa o modo DEMO.
+async function requisicao(caminho, opcoes = {}, tempoLimite = 15000) {
+  const controle = new AbortController()
+  const timer = setTimeout(() => controle.abort(), tempoLimite)
+  try {
+    const resposta = await fetch(`${API_URL}${caminho}`, {
+      headers: { 'Content-Type': 'application/json', ...opcoes.headers },
+      signal: controle.signal,
+      ...opcoes,
+    })
+    if (!resposta.ok) {
+      const corpo = await resposta.json().catch(() => ({}))
+      throw new Error(corpo.detail || `Erro ${resposta.status} em ${caminho}`)
+    }
+    return resposta.json()
+  } finally {
+    clearTimeout(timer)
   }
-  return resposta.json()
 }
 
 export const api = {
@@ -18,3 +27,12 @@ export const api = {
 }
 
 export const verificarSaude = () => api.get('/health')
+
+// Rotas do backend (ver src/steam_agent/api/main.py)
+export const jogosApi = {
+  listar: (filtros) => api.get(`/jogos?${new URLSearchParams(filtros)}`),
+  generos: () => api.get('/jogos/generos'),
+  parecidos: (appId, limite = 4) => api.get(`/jogos/${appId}/parecidos?limite=${limite}`),
+}
+
+export const preverAvaliacao = (entrada) => api.post('/previsao', entrada)
