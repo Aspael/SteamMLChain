@@ -19,10 +19,10 @@ class Settings:
     llm_temperature: float = field(default_factory=lambda: float(os.getenv("LLM_TEMPERATURE", "0")))
 
     release_repo: str = field(default_factory=lambda: os.getenv("RELEASE_REPO", "Aspael/ML-STEAMCOST"))
-    release_tag: str = field(default_factory=lambda: os.getenv("RELEASE_TAG", "v1.0.0"))
+    release_tag: str = field(default_factory=lambda: os.getenv("RELEASE_TAG", "v1.1.0"))
     # Pasta onde o dataset e o modelo da release ficam (baixados na primeira execução).
     data_dir: Path = field(
-        default_factory=lambda: Path(os.getenv("DATA_DIR") or f"release_{os.getenv('RELEASE_TAG', 'v1.0.0')}")
+        default_factory=lambda: Path(os.getenv("DATA_DIR") or f"release_{os.getenv('RELEASE_TAG', 'v1.1.0')}")
     )
     # "0" desliga o carregamento automático ao subir a API (útil em testes).
     carregar_ao_iniciar: bool = field(default_factory=lambda: os.getenv("CARREGAR_AO_INICIAR", "1") != "0")
