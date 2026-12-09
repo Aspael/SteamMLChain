@@ -1,13 +1,17 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { AGENTES, estado } from '@/servicos/orquestrador'
+import Icone from '@/componentes/Icone.vue'
+
+const totalAgentes = Object.keys(AGENTES).length
 
 const lista = ref(null)
 
 const nos = [
   { id: 'agente_supervisor', x: 150, y: 28 },
-  { id: 'agente_dados', x: 62, y: 102 },
-  { id: 'agente_modelo', x: 238, y: 102 },
+  { id: 'agente_dados', x: 50, y: 102 },
+  { id: 'agente_modelo', x: 150, y: 102 },
+  { id: 'agente_recomendacao', x: 250, y: 102 },
 ]
 
 const statusTexto = computed(() => {
@@ -40,12 +44,13 @@ watch(
   <aside class="painel" :class="{ fechado: !estado.aberto, rodando: estado.rodando }">
     <header @click="estado.aberto = !estado.aberto">
       <span class="led" :class="statusTexto.toLowerCase()" />
+      <Icone nome="atividade" :tamanho="15" class="icone-topo" />
       <strong>ORQUESTRADOR</strong>
       <span v-if="estado.modo === 'demo'" class="selo-demo">DEMO</span>
       <span v-else-if="estado.modo === 'api'" class="selo-api">AO VIVO</span>
       <span class="status">{{ statusTexto }}</span>
       <button class="minimizar" :title="estado.aberto ? 'Minimizar' : 'Abrir'">
-        {{ estado.aberto ? '▾' : '▴' }}
+        <Icone :nome="estado.aberto ? 'seta-baixo' : 'seta-cima'" :tamanho="16" />
       </button>
     </header>
 
@@ -71,25 +76,29 @@ watch(
             :x="n.x - 44" :y="n.y - 14" width="88" height="28" rx="3"
             class="caixa" :style="{ stroke: classeNo(n.id).visitado ? AGENTES[n.id].cor : undefined }"
           />
-          <text :x="n.x" :y="n.y + 4" text-anchor="middle"
+          <Icone
+            :nome="AGENTES[n.id].icone" :tamanho="13" :x="n.x - 37" :y="n.y - 6.5"
+            :style="{ color: classeNo(n.id).visitado ? AGENTES[n.id].cor : '#5b6875' }"
+          />
+          <text :x="n.x + 8" :y="n.y + 4" text-anchor="middle"
                 :fill="classeNo(n.id).visitado ? AGENTES[n.id].cor : '#5b6875'">
             {{ AGENTES[n.id].nome }}
           </text>
         </g>
       </svg>
 
-      <p v-if="estado.pergunta" class="pergunta" :title="estado.pergunta">» {{ estado.pergunta }}</p>
+      <p v-if="estado.pergunta" class="pergunta" :title="estado.pergunta"><Icone nome="seta-dir" :tamanho="12" /> {{ estado.pergunta }}</p>
 
       <!-- Linha do tempo dos passos -->
       <ol ref="lista" class="passos">
         <li v-if="!estado.passos.length" class="vazio">
-          Nenhuma execução ainda. Envie uma pergunta no chat para ver os agentes trabalhando.
+          Nenhuma execução ainda. Fale com os agentes no chat ou busque um jogo para ver cada passo aqui.
         </li>
         <li v-for="p in estado.passos" :key="p.id" :class="['passo', p.status]">
           <span
-            class="sigla"
+            class="sigla" :title="AGENTES[p.agente]?.nome ?? 'Sistema'"
             :style="{ color: AGENTES[p.agente]?.cor, borderColor: AGENTES[p.agente]?.cor }"
-          >{{ AGENTES[p.agente]?.sigla ?? 'SYS' }}</span>
+          ><Icone :nome="AGENTES[p.agente]?.icone ?? 'monitor'" :tamanho="12" /></span>
           <div class="texto">
             <div class="linha">
               <span class="titulo">{{ p.titulo }}</span>
@@ -97,17 +106,17 @@ watch(
             </div>
             <div v-if="p.detalhe" class="detalhe">{{ p.detalhe }}</div>
           </div>
-          <span class="icone">
+          <span class="marca-passo">
             <span v-if="p.status === 'rodando'" class="spinner" />
-            <template v-else-if="p.status === 'erro'">✖</template>
-            <template v-else>✔</template>
+            <Icone v-else-if="p.status === 'erro'" nome="x" :tamanho="14" :traco="3" />
+            <Icone v-else nome="check" :tamanho="14" :traco="3" />
           </span>
         </li>
       </ol>
 
       <footer>
         <span>{{ estado.passos.length }} passos</span>
-        <span>{{ estado.visitados.length }}/3 agentes</span>
+        <span>{{ estado.visitados.length }}/{{ totalAgentes }} agentes</span>
         <span v-if="!estado.rodando && estado.duracao">{{ (estado.duracao / 1000).toFixed(1) }}s total</span>
       </footer>
     </div>
@@ -117,7 +126,7 @@ watch(
 <style scoped>
 .painel {
   position: fixed;
-  right: 1rem;
+  left: 1rem;
   bottom: 1rem;
   width: 340px;
   z-index: 50;
@@ -139,9 +148,10 @@ header {
   cursor: pointer;
   user-select: none;
 }
+.icone-topo { color: var(--destaque); }
 header strong { color: #fff; letter-spacing: 0.12em; font-size: 0.75rem; }
 .status { margin-left: auto; color: var(--texto-fraco); font-size: 0.68rem; letter-spacing: 0.08em; }
-.minimizar { background: none; border: none; color: var(--texto); cursor: pointer; padding: 0 0.2rem; }
+.minimizar { display: flex; background: none; border: none; color: var(--texto); cursor: pointer; padding: 0 0.2rem; }
 .selo-api { font-size: 0.65rem; font-weight: 700; padding: 0.1rem 0.4rem; border-radius: 2px; background: var(--verde); color: #1b1b1b; }
 
 .led { width: 8px; height: 8px; border-radius: 50%; background: #5b6875; }
@@ -180,14 +190,14 @@ header strong { color: #fff; letter-spacing: 0.12em; font-size: 0.75rem; }
 }
 .passo:hover { background: rgba(102, 192, 244, 0.06); }
 .passo.rodando { background: rgba(102, 192, 244, 0.08); }
-.sigla { font-size: 0.6rem; font-weight: 700; border: 1px solid; border-radius: 2px; padding: 0.05rem 0.25rem; margin-top: 1px; color: var(--texto-fraco); }
+.sigla { display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid; border-radius: 3px; color: var(--texto-fraco); background: rgba(0, 0, 0, 0.3); }
 .texto { flex: 1; min-width: 0; }
 .linha { display: flex; justify-content: space-between; gap: 0.5rem; }
 .titulo { color: #e5eef5; }
 .tempo { color: #5b6875; font-family: Consolas, monospace; font-size: 0.7rem; }
 .detalhe { color: var(--texto-fraco); font-size: 0.72rem; margin-top: 0.1rem; overflow-wrap: anywhere; }
-.icone { width: 14px; text-align: center; color: var(--verde); }
-.erro .icone, .erro .titulo { color: var(--vermelho); }
+.marca-passo { width: 14px; display: flex; justify-content: center; color: var(--verde); margin-top: 3px; }
+.erro .marca-passo, .erro .titulo { color: var(--vermelho); }
 .spinner { display: inline-block; width: 10px; height: 10px; border: 2px solid var(--destaque); border-right-color: transparent; border-radius: 50%; animation: gira 0.7s linear infinite; }
 
 footer { display: flex; gap: 1rem; padding: 0.4rem 0.7rem; border-top: 1px solid #0b1016; color: #5b6875; font-size: 0.7rem; }
@@ -199,6 +209,6 @@ footer { display: flex; gap: 1rem; padding: 0.4rem 0.7rem; border-top: 1px solid
 @keyframes entra { from { opacity: 0; transform: translateX(8px); } }
 
 @media (max-width: 600px) {
-  .painel { left: 0.5rem; right: 0.5rem; width: auto; }
+  .painel { left: 0.5rem; right: 0.5rem; bottom: 3.8rem; width: auto; }
 }
 </style>

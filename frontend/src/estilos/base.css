@@ -70,6 +70,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--destaque); }
 }
 
 .titulo-secao {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.12em;
