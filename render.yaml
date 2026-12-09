@@ -12,10 +12,12 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.8
-      - key: ANTHROPIC_API_KEY
+      - key: LLM_BASE_URL
+        value: https://api.monkeybird.si/v1
+      - key: LLM_API_KEY
         sync: false # preencha no painel do Render
       - key: LLM_MODEL
-        value: anthropic:claude-sonnet-5-5
+        value: openai:monkeybird-kimi-k3.1-pro
       - key: RELEASE_REPO
         value: Aspael/ML-STEAMCOST
       - key: RELEASE_TAG

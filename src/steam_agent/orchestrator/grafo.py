@@ -12,7 +12,13 @@ from steam_agent.orchestrator.eventos import definir_emissor, emitir, resetar_em
 
 
 def criar_llm() -> BaseChatModel:
-    extras = {} if settings.llm_temperature is None else {"temperature": settings.llm_temperature}
+    extras = {}
+    if settings.llm_temperature is not None:
+        extras["temperature"] = settings.llm_temperature
+    if settings.llm_base_url:
+        extras["base_url"] = settings.llm_base_url
+    if settings.llm_api_key:
+        extras["api_key"] = settings.llm_api_key
     return init_chat_model(settings.llm_model, **extras)
 
 
