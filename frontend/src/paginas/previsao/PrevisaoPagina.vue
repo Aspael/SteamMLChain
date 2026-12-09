@@ -1,14 +1,18 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import AnalisePreco from '@/componentes/AnalisePreco.vue'
 import ChatPainel from '@/componentes/ChatPainel.vue'
+import InfoBotao from '@/componentes/InfoBotao.vue'
 import InsightsLista from '@/componentes/InsightsLista.vue'
 import OrquestradorPainel from '@/componentes/OrquestradorPainel.vue'
 import { preverAvaliacao } from '@/servicos/api'
 import { PLATAFORMAS as INFO_PLATAFORMAS } from '@/servicos/catalogo'
 import { GENEROS } from '@/servicos/dadosDemo'
 import { EXPLICA_FATOR, contextoPrevisao, insightsPrevisao, respostaDemoPrevisao, simularCenarios } from '@/servicos/insights'
+import { concluir } from '@/servicos/conquistas'
 import { emReal, formatarCotacao, moeda } from '@/servicos/moeda'
+import { analisarPreco, contextoPreco } from '@/servicos/precos'
 import { AGENTES, estado, executarTarefaDemo, reproduzirPassosDaApi } from '@/servicos/orquestrador'
 
 const oraculo = AGENTES.agente_modelo
@@ -27,6 +31,7 @@ const resultado = ref(null)
 const modo = ref(null) // 'api' | 'demo'
 const aviso = ref('')
 const cenarios = ref([])
+const analisePreco = ref(null)
 const aguardandoApi = ref(false) // a API do Render pode levar ~50 s para acordar
 const carregandoCenarios = ref(false)
 const corpoUsado = ref(null) // o que foi enviado na última previsão (para insights e chat)
@@ -90,6 +95,7 @@ function previsaoDemo(e) {
 async function prever() {
   resultado.value = null
   cenarios.value = []
+  analisePreco.value = null
   aviso.value = ''
   const corpo = corpoDaRequisicao()
   corpoUsado.value = corpo
@@ -123,7 +129,9 @@ async function prever() {
 
 // Testa variações do jogo no modelo para descobrir o que aumentaria (ou derrubaria) a chance.
 async function calcularCenarios(corpo, r, preditor) {
+  concluir('prever')
   carregandoCenarios.value = true
+  analisarPreco(corpo).then((a) => { analisePreco.value = a }).catch(() => {})
   try {
     cenarios.value = await simularCenarios(corpo, r.probabilidade, preditor)
   } finally {
@@ -138,12 +146,21 @@ function aplicarCenario(c) {
 }
 
 const insights = computed(() => (resultado.value ? insightsPrevisao(resultado.value, cenarios.value) : []))
-const contexto = computed(() => (resultado.value && corpoUsado.value ? contextoPrevisao(nomeUsado.value, corpoUsado.value, resultado.value, cenarios.value) : ''))
-const respostaDemo = computed(() => (resultado.value ? respostaDemoPrevisao(resultado.value, cenarios.value) : null))
+const contexto = computed(() => (resultado.value && corpoUsado.value
+  ? [contextoPrevisao(nomeUsado.value, corpoUsado.value, resultado.value, cenarios.value), contextoPreco(analisePreco.value)].filter(Boolean).join('\n')
+  : ''))
+const respostaDemo = computed(() => {
+  if (!resultado.value) return null
+  const base = respostaDemoPrevisao(resultado.value, cenarios.value)
+  const analise = analisePreco.value
+  return (pergunta) => (analise && /pre[çc]o|caro|barat|cobrar|valor/i.test(pergunta)
+    ? `${analise.veredito.titulo}: ${analise.explicacao}\n\n${base(pergunta)}`
+    : base(pergunta))
+})
 const sugestoesChat = [
   'O que eu mudo para aumentar a chance?',
   'Por que o resultado deu isso?',
-  'O preço está bom?',
+  'Meu preço está bom para o gênero?',
   'Que jogos parecidos fizeram sucesso?',
 ]
 const maiorDelta = () => Math.max(...cenarios.value.map((c) => Math.abs(c.delta)), 1)
@@ -168,10 +185,10 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
       <span v-else-if="modo === 'api'" class="selo-api">MODELO REAL</span>
     </h1>
     <p class="sub">
-      Descreva um jogo e o <b :style="{ color: oraculo.cor }">{{ oraculo.nome }}</b> usa o modelo de ML para estimar
-      a <b>chance de ele ser bem avaliado</b> na Steam (80% ou mais de avaliações positivas).
-      Ao lado, o <b>orquestrador</b> mostra cada passo até o resultado. Depois, veja os <b>insights</b>:
-      o que ajudou, o que atrapalhou, simulações do tipo "e se...?" e um chat para perguntar sobre o resultado.
+      Vai lançar um jogo? Descreva como ele é e descubra, com base em jogos que já estão na Steam:
+      se o <b>seu preço está alinhado com os lançamentos recentes</b> do gênero e qual a <b>chance de ser bem avaliado</b>
+      (80% ou mais de avaliações positivas). Depois, veja o que ajudou, o que atrapalhou, simulações do tipo "e se...?"
+      e pergunte o que quiser no chat.
     </p>
     <p v-if="origem" class="origem">
       Formulário preenchido a partir de <b>{{ origem }}</b>. Ajuste o que quiser e clique em Prever avaliação.
@@ -293,7 +310,10 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
               
               Modelo: {{ resultado.modelo?.nome }}
               <template v-if="roc"> · ROC AUC {{ roc.toFixed(3) }} na validação</template>
-              · estimativa estatística, não garantia.
+              <InfoBotao titulo="Sobre as previsões" lado="cima">
+                <p>A chance é uma <b>estimativa estatística</b>: o modelo olha jogos já lançados com perfil parecido com o seu.</p>
+                <p>Ela não é uma garantia. Qualidade, marketing e o momento do lançamento também pesam e não estão nos dados.</p>
+              </InfoBotao>
             </p>
           </template>
         </div>
@@ -305,6 +325,8 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
     <!-- Insights e chat sobre o resultado -->
     <div v-if="resultado" class="insights-area">
       <div class="coluna">
+        <AnalisePreco v-if="analisePreco" :analise="analisePreco" />
+
         <div class="cartao bloco">
           <div class="titulo-secao">Insights do resultado</div>
           <InsightsLista :itens="insights" />

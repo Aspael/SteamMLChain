@@ -2,6 +2,7 @@
 // Chat com os agentes, sempre visível na página (não é mais um widget escondido).
 // Com `contexto`, cada pergunta vai junto com o resultado da tela (chat de insights).
 import { nextTick, ref, watch } from 'vue'
+import { concluir } from '@/servicos/conquistas'
 import { AGENTES, estado, executarPergunta } from '@/servicos/orquestrador'
 
 const props = defineProps({
@@ -42,6 +43,7 @@ async function enviar(pergunta = texto.value) {
       demo: estado.modo === 'demo',
       participantes: estado.visitados.filter((a) => a !== 'agente_supervisor'),
     })
+    concluir('perguntar')
   } catch (erro) {
     mensagens.value.push({ autor: 'agente_supervisor', texto: `Falha ao falar com os agentes: ${erro.message}`, erro: true })
   }
@@ -67,7 +69,7 @@ async function enviar(pergunta = texto.value) {
           <b v-for="p in m.participantes" :key="p" :style="{ color: AGENTES[p].cor }">{{ AGENTES[p].nome }}</b>
         </div>
       </div>
-      <div v-if="estado.rodando && mensagens.at(-1)?.autor === 'usuario'" class="msg bot digitando">
+      <div v-if="estado.rodando && mensagens[mensagens.length - 1]?.autor === 'usuario'" class="msg bot digitando">
         <span class="pontos"><i /><i /><i /></span>
         {{ estado.agenteAtivo ? `${AGENTES[estado.agenteAtivo].nome} está trabalhando...` : 'Atlas está pensando...' }}
       </div>
