@@ -9,8 +9,10 @@ dependencies = [
     "langgraph>=1.0",
     "python-dotenv",
     "pandas",
+    "numpy",
     "joblib",
-    "scikit-learn",
+    # Mesma versão usada para treinar/salvar o modelo campeão: outra versão pode não abrir o .joblib.
+    "scikit-learn==1.9.1",
     "fastapi>=0.115",
     "uvicorn[standard]>=0.30",
 ]

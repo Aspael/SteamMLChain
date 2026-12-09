@@ -1,25 +1,33 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import CapaJogo from '@/componentes/CapaJogo.vue'
 import Icone from '@/componentes/Icone.vue'
+import { jogosApi } from '@/servicos/api'
 import { JOGOS_DEMO, rotuloAvaliacao } from '@/servicos/dadosDemo'
 import { AGENTES } from '@/servicos/orquestrador'
 import { recomendarParecidos } from '@/servicos/recomendacao'
 
 const router = useRouter()
 const nexus = AGENTES.agente_recomendacao
+const POR_PAGINA = 48
 
 const busca = ref('')
 const genero = ref('')
 const ordem = ref('avaliacao')
 const selecionado = ref(null)
 
-const generos = [...new Set(JOGOS_DEMO.flatMap((j) => j.generos))].sort()
+// 'carregando' -> 'api' (dados reais do backend) ou 'demo' (API fora do ar: 12 jogos de exemplo)
+const modo = ref('carregando')
+const carregando = ref(false)
+const respostaApi = ref(null)
+const generos = ref([...new Set(JOGOS_DEMO.flatMap((j) => j.generos))].sort())
+
 const moeda = (v) => (v === 0 ? 'Gratuito' : `US$ ${v.toFixed(2)}`)
 const PLATAFORMAS = { win: 'Windows', mac: 'macOS', linux: 'Linux' }
 
-const jogos = computed(() => {
+// ---------- Modo DEMO (filtra os dados de exemplo no navegador) ----------
+function filtrarDemo() {
   const t = busca.value.trim().toLowerCase()
   const lista = JOGOS_DEMO.filter(
     (j) => (!t || j.nome.toLowerCase().includes(t)) && (!genero.value || j.generos.includes(genero.value)),
@@ -31,21 +39,66 @@ const jogos = computed(() => {
     recentes: (a, b) => b.ano - a.ano,
   }
   return [...lista].sort(ordenadores[ordem.value])
-})
+}
 
-const resumo = computed(() => {
-  const l = jogos.value
-  if (!l.length) return null
+function resumoDemo(l) {
   const pagos = l.filter((j) => j.preco > 0)
   return {
     total: l.length,
     precoMedio: pagos.length ? pagos.reduce((s, j) => s + j.preco, 0) / pagos.length : 0,
-    avaliacaoMedia: l.reduce((s, j) => s + j.avaliacao, 0) / l.length,
+    avaliacaoMedia: l.length ? l.reduce((s, j) => s + j.avaliacao, 0) / l.length : 0,
     gratuitos: l.filter((j) => j.preco === 0).length,
   }
+}
+
+// ---------- Dados exibidos ----------
+const jogos = computed(() => (modo.value === 'api' ? respostaApi.value?.jogos ?? [] : filtrarDemo()))
+
+const resumo = computed(() => {
+  if (modo.value !== 'api') return jogos.value.length ? resumoDemo(jogos.value) : null
+  const r = respostaApi.value?.resumo
+  if (!r || !r.total) return null
+  return { total: r.total, precoMedio: r.preco_medio, avaliacaoMedia: r.avaliacao_media, gratuitos: r.gratuitos }
 })
 
-const parecidos = computed(() => (selecionado.value ? recomendarParecidos(selecionado.value) : []))
+async function carregar() {
+  carregando.value = true
+  try {
+    respostaApi.value = await jogosApi.listar({ busca: busca.value, genero: genero.value, ordem: ordem.value, limite: POR_PAGINA })
+    modo.value = 'api'
+  } catch {
+    modo.value = 'demo'
+  } finally {
+    carregando.value = false
+  }
+}
+
+let atraso
+watch([busca, genero, ordem], () => {
+  clearTimeout(atraso)
+  atraso = setTimeout(carregar, 300)
+})
+
+onMounted(async () => {
+  await carregar()
+  if (modo.value === 'api') generos.value = await jogosApi.generos().catch(() => generos.value)
+})
+
+// ---------- Ficha: jogos parecidos (Nexus) ----------
+const parecidos = ref([])
+watch(selecionado, async (jogo) => {
+  parecidos.value = []
+  if (!jogo) return
+  if (modo.value === 'api') {
+    try {
+      parecidos.value = await jogosApi.parecidos(jogo.id)
+      return
+    } catch {
+      /* cai para a versão local abaixo */
+    }
+  }
+  parecidos.value = recomendarParecidos(jogo)
+})
 
 function limparFiltros() {
   busca.value = ''
@@ -55,7 +108,13 @@ function limparFiltros() {
 function preverParecido(j) {
   router.push({
     path: '/previsao',
-    query: { nome: `Parecido com ${j.nome}`, generos: j.generos.join(','), plataformas: j.plataformas.join(','), ano: j.ano },
+    query: {
+      nome: `Parecido com ${j.nome}`,
+      generos: j.generos.join(','),
+      plataformas: j.plataformas.join(','),
+      ano: j.ano,
+      preco: j.preco,
+    },
   })
 }
 </script>
@@ -65,11 +124,15 @@ function preverParecido(j) {
     <!-- Para que serve esta página -->
     <header class="intro">
       <div>
-        <h1><Icone nome="banco" :tamanho="26" /> Explorar jogos <span class="selo-demo">DEMO</span></h1>
+        <h1>
+          <Icone nome="banco" :tamanho="26" /> Explorar jogos
+          <span v-if="modo === 'demo'" class="selo-demo" title="API fora do ar: mostrando 12 jogos de exemplo">DEMO</span>
+          <span v-else-if="modo === 'api'" class="selo-api">DADOS REAIS</span>
+        </h1>
         <p>
-          Aqui você consulta os jogos do <b>dataset que o modelo de previsão usa</b>.
+          Aqui você consulta os <b>{{ modo === 'api' ? '55 mil' : '' }} jogos do dataset que o modelo de previsão usa</b>.
           Filtre, veja os números do grupo filtrado e clique em um jogo para ver detalhes,
-          jogos parecidos e simular o preço de um jogo assim.
+          jogos parecidos e simular a avaliação de um jogo assim.
         </p>
       </div>
       <ol class="passos-uso">
@@ -100,15 +163,19 @@ function preverParecido(j) {
 
     <!-- Resumo do grupo filtrado -->
     <div v-if="resumo" class="resumo">
-      <div class="stat cartao"><span><Icone nome="controle" :tamanho="14" /> Jogos encontrados</span><strong>{{ resumo.total }}</strong></div>
+      <div class="stat cartao"><span><Icone nome="controle" :tamanho="14" /> Jogos encontrados</span><strong>{{ resumo.total.toLocaleString('pt-BR') }}</strong></div>
       <div class="stat cartao"><span><Icone nome="etiqueta" :tamanho="14" /> Preço médio</span><strong>US$ {{ resumo.precoMedio.toFixed(2) }}</strong><small>só jogos pagos</small></div>
       <div class="stat cartao"><span><Icone nome="joinha" :tamanho="14" /> Avaliação média</span><strong>{{ resumo.avaliacaoMedia.toFixed(0) }}%</strong><small>avaliações positivas</small></div>
-      <div class="stat cartao"><span><Icone nome="presente" :tamanho="14" /> Gratuitos</span><strong>{{ resumo.gratuitos }}</strong></div>
+      <div class="stat cartao"><span><Icone nome="presente" :tamanho="14" /> Gratuitos</span><strong>{{ resumo.gratuitos.toLocaleString('pt-BR') }}</strong></div>
     </div>
 
     <!-- Lista -->
-    <p v-if="!jogos.length" class="nada">Nenhum jogo encontrado com esses filtros.</p>
-    <div class="grade">
+    <p v-if="modo === 'carregando'" class="nada">Carregando jogos da API... (no plano gratuito do Render a primeira resposta pode demorar)</p>
+    <p v-else-if="!jogos.length" class="nada">Nenhum jogo encontrado com esses filtros.</p>
+    <p v-else-if="resumo && resumo.total > jogos.length" class="mostrando">
+      Mostrando os {{ jogos.length }} primeiros de {{ resumo.total.toLocaleString('pt-BR') }} jogos. Use os filtros para refinar.
+    </p>
+    <div class="grade" :class="{ atualizando: carregando && modo === 'api' }">
       <article
         v-for="j in jogos" :key="j.id"
         class="jogo" :class="{ ativo: selecionado?.id === j.id }"
@@ -152,7 +219,7 @@ function preverParecido(j) {
             </dl>
 
             <button class="btn btn-verde prever" @click="preverParecido(selecionado)">
-              <Icone nome="grafico" :tamanho="16" /> Prever preço de um jogo assim
+              <Icone nome="grafico" :tamanho="16" /> Prever avaliação de um jogo assim
             </button>
 
             <div class="titulo-secao parecidos-titulo" :style="{ color: nexus.cor }">
@@ -208,6 +275,9 @@ function preverParecido(j) {
 
 /* Grade */
 .nada { color: var(--texto-fraco); text-align: center; padding: 2rem; }
+.mostrando { color: var(--texto-fraco); font-size: 0.8rem; margin: 0 0 0.8rem; }
+.grade.atualizando { opacity: 0.5; transition: opacity 0.2s; }
+.selo-api { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.1em; padding: 0.1rem 0.4rem; border-radius: 2px; background: var(--verde); color: #1b1b1b; }
 .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1rem; }
 .jogo { background: rgba(0, 0, 0, 0.25); border-radius: 3px; overflow: hidden; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
 .jogo:hover, .jogo.ativo { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--destaque); }

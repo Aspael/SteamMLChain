@@ -12,7 +12,7 @@ const naoLidas = ref(0)
 const sugestoes = [
   'Quais RPGs são mais bem avaliados?',
   'Qual o preço médio dos indies?',
-  'Quanto deveria custar um jogo de estratégia?',
+  'Um RPG indie de US$ 15 tende a ser bem avaliado?',
   'Gostei de Hades, o que mais jogar?',
 ]
 

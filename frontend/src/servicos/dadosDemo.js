@@ -19,7 +19,8 @@ export const JOGOS_DEMO = [
   { id: 12, appid: 646570, nome: 'Slay the Spire', generos: ['Estratégia', 'Indie'], preco: 24.99, avaliacao: 97, ano: 2019, plataformas: ['win', 'mac', 'linux'] },
 ]
 
-export const GENEROS = ['Ação', 'Aventura', 'RPG', 'Estratégia', 'Simulação', 'Indie', 'Terror', 'Corrida', 'Puzzle', 'Esporte', 'Free to Play']
+// Mesma lista que a API aceita (src/steam_agent/data/catalogo.py -> GENEROS)
+export const GENEROS = ['Ação', 'Aventura', 'RPG', 'Estratégia', 'Simulação', 'Indie', 'Casual', 'Esporte', 'Corrida', 'Free to Play', 'MMO', 'Early Access', 'Terror', 'Puzzle']
 
 const CDN_STEAM = 'https://cdn.cloudflare.steamstatic.com/steam/apps'
 

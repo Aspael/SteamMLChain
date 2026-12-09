@@ -1,0 +1,43 @@
+"""Tools do agente do modelo (Oráculo): previsão com o modelo campeão de ML."""
+
+from langchain_core.tools import tool
+
+from steam_agent.data.previsao import DescricaoJogo, prever
+from steam_agent.orchestrator.eventos import emitir
+from steam_agent.tools import recursos_prontos
+
+AGENTE = "agente_modelo"
+
+
+@tool
+def prever_bem_avaliado(
+    generos: list[str],
+    preco: float = 9.99,
+    plataformas: list[str] | None = None,
+    ano: int = 2025,
+    idade_minima: int = 0,
+    conquistas: int = 0,
+    multiplayer: bool = False,
+) -> dict:
+    """Estima a probabilidade de um jogo ser bem avaliado na Steam (>= 80% de avaliações positivas)
+    usando o modelo campeão (Random Forest). Retorna também os fatores que mais pesaram.
+
+    Args:
+        generos: lista de gêneros (Ação, Aventura, RPG, Estratégia, Simulação, Indie, Casual, Esporte,
+            Corrida, Free to Play, MMO, Early Access, Terror, Puzzle).
+        preco: preço em dólares (0 = gratuito).
+        plataformas: lista com win, mac e/ou linux.
+        ano: ano de lançamento.
+        idade_minima: classificação etária (0 = livre).
+        conquistas: quantidade de conquistas (achievements).
+        multiplayer: se tem modo multiplayer.
+    """
+    emitir("ferramenta", agente=AGENTE, ferramenta="prever_bem_avaliado",
+           detalhe=f"{', '.join(generos) or 'sem gênero'} · US$ {preco:.2f}")
+    d = DescricaoJogo(generos, plataformas or ["win"], preco, ano, idade_minima, conquistas, multiplayer)
+    resultado = prever(recursos_prontos(), d)
+    resultado.pop("passos", None)
+    return resultado
+
+
+FERRAMENTAS = [prever_bem_avaliado]

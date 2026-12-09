@@ -89,7 +89,7 @@ watch(
       <!-- Linha do tempo dos passos -->
       <ol ref="lista" class="passos">
         <li v-if="!estado.passos.length" class="vazio">
-          Nenhuma execução ainda. Clique em "Prever preço" ou fale com os agentes no chat para ver cada passo aqui.
+          Nenhuma execução ainda. Clique em "Prever avaliação" ou fale com os agentes no chat para ver cada passo aqui.
         </li>
         <li v-for="p in estado.passos" :key="p.id" :class="['passo', p.status]">
           <span
