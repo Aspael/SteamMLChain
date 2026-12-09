@@ -1,7 +1,8 @@
 <script setup>
 // Carrossel com troca automática, setas, marcadores e barra de progresso.
-// slides: [{ imagem, rotulo, titulo, texto }]
+// slides: [{ lottie | imagem, rotulo, titulo, texto }] (lottie = função que importa o .json da animação)
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import AnimacaoLottie from '@/componentes/AnimacaoLottie.vue'
 
 const props = defineProps({
   slides: { type: Array, required: true },
@@ -34,7 +35,10 @@ onBeforeUnmount(() => clearInterval(timer))
   <div class="carrossel cartao" @mouseenter="pausado = true" @mouseleave="pausado = false">
     <div class="trilho" :style="{ transform: `translateX(-${atual * 100}%)` }">
       <article v-for="(s, i) in slides" :key="i" class="slide" :aria-hidden="i !== atual">
-        <div class="imagem"><img :src="s.imagem" :alt="s.titulo" /></div>
+        <div class="imagem">
+          <AnimacaoLottie v-if="s.lottie" :carregar="s.lottie" :tocando="i === atual" :rotulo="s.titulo" />
+          <img v-else :src="s.imagem" :alt="s.titulo" />
+        </div>
         <div class="texto">
           <span class="rotulo">{{ s.rotulo }}</span>
           <h3>{{ s.titulo }}</h3>
@@ -63,8 +67,8 @@ onBeforeUnmount(() => clearInterval(timer))
 .carrossel { position: relative; overflow: hidden; padding: 0; }
 .trilho { display: flex; transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1); }
 .slide { flex: 0 0 100%; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: 2rem; padding: 1.8rem 4rem 1rem; }
-.imagem { border-radius: 6px; overflow: hidden; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); border: 1px solid #2a3f55; }
-.imagem img { display: block; width: 100%; aspect-ratio: 400 / 240; }
+.imagem { aspect-ratio: 400 / 260; border-radius: 16px; overflow: hidden; padding: 0.8rem; background: linear-gradient(160deg, #eef4fa, #d7e4f0); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
+.imagem img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .rotulo { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.15em; color: var(--destaque); }
 .texto h3 { font-size: 1.5rem; margin: 0.4rem 0 0.7rem; }
 .texto p { margin: 0; line-height: 1.65; color: var(--texto); }
