@@ -1,7 +1,6 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { AGENTES, FERRAMENTAS, TIPOS_PASSO, estado } from '@/servicos/orquestrador'
-import Icone from '@/componentes/Icone.vue'
 import InfoBotao from '@/componentes/InfoBotao.vue'
 
 const totalAgentes = Object.keys(AGENTES).length
@@ -72,7 +71,7 @@ watch(
   <section class="painel" :class="{ rodando: estado.rodando }">
     <header>
       <span class="led" :class="statusTexto.toLowerCase()" />
-      <Icone nome="atividade" :tamanho="15" class="icone-topo" />
+      
       <strong>ORQUESTRADOR</strong>
       <span v-if="estado.modo === 'demo'" class="selo-demo">DEMO</span>
       <span v-else-if="estado.modo === 'api'" class="selo-api">AO VIVO</span>
@@ -114,11 +113,7 @@ watch(
             :x="n.x - 44" :y="n.y - 14" width="88" height="28" rx="3"
             class="caixa" :style="{ stroke: classeNo(n.id).visitado ? AGENTES[n.id].cor : undefined }"
           />
-          <Icone
-            :nome="AGENTES[n.id].icone" :tamanho="13" :x="n.x - 37" :y="n.y - 6.5"
-            :style="{ color: classeNo(n.id).visitado ? AGENTES[n.id].cor : '#5b6875' }"
-          />
-          <text :x="n.x + 8" :y="n.y + 4" text-anchor="middle"
+          <text :x="n.x" :y="n.y + 4" text-anchor="middle"
                 :fill="classeNo(n.id).visitado ? AGENTES[n.id].cor : '#5b6875'">
             {{ AGENTES[n.id].nome }}
           </text>
@@ -126,13 +121,13 @@ watch(
         </g>
       </svg>
 
-      <p v-if="estado.pergunta" class="pergunta" :title="estado.pergunta"><Icone nome="seta-dir" :tamanho="12" /> Pedido: {{ estado.pergunta }}</p>
+      <p v-if="estado.pergunta" class="pergunta" :title="estado.pergunta">Pedido: {{ estado.pergunta }}</p>
       <p v-if="agora" class="agora"><span class="spinner" /> {{ agora }}</p>
 
       <!-- Linha do tempo dos passos -->
       <ol ref="lista" class="passos">
         <li v-if="!estado.passos.length" class="vazio">
-          <Icone nome="atividade" :tamanho="28" :traco="1.5" />
+          
           <span>Nenhuma execução ainda.</span>
           <small>Quando você usar uma ferramenta, cada etapa aparece aqui: quem assumiu, para quem foi encaminhado, quais funções rodaram e quanto tempo levou.</small>
         </li>
@@ -140,7 +135,7 @@ watch(
           <span
             class="sigla" :title="AGENTES[p.agente]?.nome ?? 'Sistema'"
             :style="{ color: AGENTES[p.agente]?.cor, borderColor: AGENTES[p.agente]?.cor }"
-          ><Icone :nome="AGENTES[p.agente]?.icone ?? 'monitor'" :tamanho="12" /></span>
+          >{{ AGENTES[p.agente]?.nome?.[0] ?? '·' }}</span>
           <div class="texto">
             <div class="linha">
               <span class="titulo">
@@ -154,13 +149,12 @@ watch(
           </div>
           <span class="marca-passo">
             <span v-if="p.status === 'rodando'" class="spinner" />
-            <Icone v-else-if="p.status === 'erro'" nome="x" :tamanho="14" :traco="3" />
-            <Icone v-else nome="check" :tamanho="14" :traco="3" />
+            <i v-else class="feito" :title="p.status === 'erro' ? 'Erro' : 'Concluído'" />
           </span>
         </li>
       </ol>
 
-      <p v-if="resumo" class="resumo"><Icone nome="lampada" :tamanho="14" /> {{ resumo }}</p>
+      <p v-if="resumo" class="resumo">{{ resumo }}</p>
 
       <footer>
         <span>{{ estado.passos.length }} passos</span>
@@ -235,7 +229,7 @@ header :deep(.balao) { left: auto; right: 0; transform: none; }
 }
 .passo:hover { background: rgba(102, 192, 244, 0.06); }
 .passo.rodando { background: rgba(102, 192, 244, 0.08); }
-.sigla { display: grid; place-items: center; width: 22px; height: 22px; flex-shrink: 0; border: 1px solid; border-radius: 3px; color: var(--texto-fraco); background: rgba(0, 0, 0, 0.3); }
+.sigla { font-size: 0.7rem; font-weight: 700; display: grid; place-items: center; width: 22px; height: 22px; flex-shrink: 0; border: 1px solid; border-radius: 3px; color: var(--texto-fraco); background: rgba(0, 0, 0, 0.3); }
 .texto { flex: 1; min-width: 0; }
 .linha { display: flex; justify-content: space-between; gap: 0.5rem; }
 .titulo { color: #e5eef5; display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
@@ -248,6 +242,7 @@ header :deep(.balao) { left: auto; right: 0; transform: none; }
 .explicacao { color: #b9c6d2; font-size: 0.74rem; margin-top: 0.15rem; line-height: 1.35; }
 .detalhe { color: var(--texto-fraco); font-size: 0.72rem; margin-top: 0.1rem; overflow-wrap: anywhere; font-family: Consolas, monospace; }
 .marca-passo { width: 14px; display: flex; justify-content: center; color: var(--verde); margin-top: 3px; }
+.feito { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .erro .marca-passo, .erro .titulo { color: var(--vermelho); }
 .spinner { display: inline-block; flex-shrink: 0; width: 10px; height: 10px; border: 2px solid var(--destaque); border-right-color: transparent; border-radius: 50%; animation: gira 0.7s linear infinite; }
 

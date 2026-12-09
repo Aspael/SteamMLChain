@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2e2150"/><stop offset="1" stop-color="#0c121b"/>
+    </linearGradient>
+    <linearGradient id="arco" x1="0" x2="1">
+      <stop offset="0" stop-color="#f07c7c"/><stop offset=".5" stop-color="#f5a623"/><stop offset="1" stop-color="#a4d007"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .agulha { transform-origin: 200px 160px; animation: mede 4s cubic-bezier(.5,0,.3,1) infinite; }
+    @keyframes mede { 0% { transform: rotate(-80deg); } 45%, 80% { transform: rotate(48deg); } 100% { transform: rotate(-80deg); } }
+    .linha { stroke-dasharray: 260; animation: desenha 4s ease-in-out infinite; }
+    @keyframes desenha { 0% { stroke-dashoffset: 260; } 50%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 260; } }
+    .pct { font: 700 26px 'Segoe UI', Arial, sans-serif; fill: #fff; }
+    .rot { font: 600 8px 'Segoe UI', Arial, sans-serif; fill: #c9b3ef; letter-spacing: 1.5px; }
+  </style>
+  <rect width="400" height="200" fill="url(#bg)"/>
+  <path class="linha" d="M20 150 L70 128 L110 138 L150 96 L190 104 L230 70 L270 82 L310 46 L380 30" stroke="#b77cf2" stroke-width="2" fill="none" opacity=".35"/>
+  <path d="M100 160 A100 100 0 0 1 300 160" stroke="#1a1230" stroke-width="18" fill="none" stroke-linecap="round"/>
+  <path d="M100 160 A100 100 0 0 1 300 160" stroke="url(#arco)" stroke-width="12" fill="none" stroke-linecap="round"/>
+  <g class="agulha">
+    <path d="M200 160 L200 78" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <circle cx="200" cy="160" r="10" fill="#b77cf2" stroke="#fff" stroke-width="2"/>
+  <text x="200" y="130" text-anchor="middle" class="pct">77%</text>
+  <text x="200" y="190" text-anchor="middle" class="rot">CHANCE DE SER BEM AVALIADO</text>
+</svg>

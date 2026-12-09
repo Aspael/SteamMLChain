@@ -1,6 +1,5 @@
 <script setup>
 import { onMounted } from 'vue'
-import Icone from '@/componentes/Icone.vue'
 import { carregarCotacao, definirMoeda, formatarCotacao, moeda } from '@/servicos/moeda'
 
 onMounted(carregarCotacao)
@@ -14,12 +13,12 @@ const dica = () =>
 <template>
   <div class="moeda" :title="dica()">
     <button :class="{ ativo: moeda.atual === 'USD' || !moeda.cotacao }" @click="definirMoeda('USD')">
-      <Icone nome="dolar" :tamanho="14" /> US$
+      US$
     </button>
     <button :class="{ ativo: moeda.atual === 'BRL' && moeda.cotacao }" :disabled="!moeda.cotacao" @click="definirMoeda('BRL')">
-      <Icone nome="cedula" :tamanho="14" /> R$
+      R$
     </button>
-    <span v-if="moeda.cotacao" class="cotacao"><Icone nome="trocar" :tamanho="12" /> {{ formatarCotacao() }}</span>
+    <span v-if="moeda.cotacao" class="cotacao">{{ formatarCotacao() }}</span>
   </div>
 </template>
 

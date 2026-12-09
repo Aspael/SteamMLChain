@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16344a"/><stop offset="1" stop-color="#0b131b"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .anel { transform-box: fill-box; transform-origin: center; animation: onda 2.4s ease-out infinite; }
+    .a2 { animation-delay: .8s; } .a3 { animation-delay: 1.6s; }
+    @keyframes onda { from { transform: scale(1); opacity: .8; } to { transform: scale(1.9); opacity: 0; } }
+    .nome { font: 700 12px 'Segoe UI', Arial, sans-serif; fill: #fff; }
+    .papel { font: 600 8px 'Segoe UI', Arial, sans-serif; fill: #8f98a0; letter-spacing: 1px; }
+    .aresta { stroke-dasharray: 5 5; animation: flui 1s linear infinite; }
+    @keyframes flui { to { stroke-dashoffset: -10; } }
+  </style>
+  <rect width="400" height="240" fill="url(#bg)"/>
+
+  <path id="e1" d="M200 72 L80 168" stroke="#a4d007" stroke-width="2" class="aresta" opacity=".6"/>
+  <path id="e2" d="M200 72 L200 168" stroke="#b77cf2" stroke-width="2" class="aresta" opacity=".6"/>
+  <path id="e3" d="M200 72 L320 168" stroke="#ff8f4d" stroke-width="2" class="aresta" opacity=".6"/>
+
+  <circle r="5" fill="#a4d007"><animateMotion dur="1.8s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear"><mpath href="#e1"/></animateMotion></circle>
+  <circle r="5" fill="#b77cf2"><animateMotion dur="1.8s" begin=".6s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear"><mpath href="#e2"/></animateMotion></circle>
+  <circle r="5" fill="#ff8f4d"><animateMotion dur="1.8s" begin="1.2s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear"><mpath href="#e3"/></animateMotion></circle>
+
+  <circle class="anel" cx="200" cy="56" r="28" fill="none" stroke="#66c0f4" stroke-width="2"/>
+  <circle cx="200" cy="56" r="28" fill="#123048" stroke="#66c0f4" stroke-width="2.5"/>
+  <text x="200" y="60" text-anchor="middle" class="nome">Atlas</text>
+  <text x="200" y="100" text-anchor="middle" class="papel">SUPERVISOR</text>
+
+  <circle class="anel" cx="80" cy="180" r="24" fill="none" stroke="#a4d007" stroke-width="2"/>
+  <circle cx="80" cy="180" r="24" fill="#1d2a0a" stroke="#a4d007" stroke-width="2.5"/>
+  <text x="80" y="184" text-anchor="middle" class="nome">Scout</text>
+  <text x="80" y="220" text-anchor="middle" class="papel">DADOS</text>
+
+  <circle class="anel a2" cx="200" cy="180" r="24" fill="none" stroke="#b77cf2" stroke-width="2"/>
+  <circle cx="200" cy="180" r="24" fill="#24173a" stroke="#b77cf2" stroke-width="2.5"/>
+  <text x="200" y="184" text-anchor="middle" class="nome">Oráculo</text>
+  <text x="200" y="220" text-anchor="middle" class="papel">MODELO</text>
+
+  <circle class="anel a3" cx="320" cy="180" r="24" fill="none" stroke="#ff8f4d" stroke-width="2"/>
+  <circle cx="320" cy="180" r="24" fill="#3a1d0e" stroke="#ff8f4d" stroke-width="2.5"/>
+  <text x="320" y="184" text-anchor="middle" class="nome">Nexus</text>
+  <text x="320" y="220" text-anchor="middle" class="papel">RECOMENDAÇÃO</text>
+</svg>

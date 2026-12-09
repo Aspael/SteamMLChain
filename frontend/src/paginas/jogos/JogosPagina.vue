@@ -3,11 +3,10 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import CapaJogo from '@/componentes/CapaJogo.vue'
 import GeneroTag from '@/componentes/GeneroTag.vue'
-import Icone from '@/componentes/Icone.vue'
 import InfoBotao from '@/componentes/InfoBotao.vue'
 import Paginacao from '@/componentes/Paginacao.vue'
 import { jogosApi, sobreDados } from '@/servicos/api'
-import { PLATAFORMAS, iconeGenero } from '@/servicos/catalogo'
+import { PLATAFORMAS } from '@/servicos/catalogo'
 import { JOGOS_DEMO, rotuloAvaliacao } from '@/servicos/dadosDemo'
 import { formatarCotacao, formatarPreco, moeda } from '@/servicos/moeda'
 import { AGENTES } from '@/servicos/orquestrador'
@@ -157,9 +156,8 @@ const ds = computed(() => sobre.value?.dataset)
     <header class="intro">
       <div>
         <h1>
-          <Icone nome="banco" :tamanho="26" /> Explorar jogos
+          Explorar jogos
           <span v-if="modo === 'demo'" class="selo-demo" title="API fora do ar: mostrando 12 jogos de exemplo">DEMO</span>
-          <span v-else-if="modo === 'api'" class="selo-api">DADOS REAIS</span>
           <InfoBotao v-if="modo !== 'carregando'" titulo="De onde vêm esses dados?">
             <template v-if="modo === 'api'">
               <p>
@@ -191,27 +189,18 @@ const ds = computed(() => sobre.value?.dataset)
             </template>
           </InfoBotao>
         </h1>
-        <p>
-          Consulte os jogos do <b>dataset que o modelo de previsão usa</b>. Filtre, veja os números do grupo
-          filtrado e clique em um jogo para ver detalhes, jogos parecidos e simular a avaliação de um jogo assim.
-        </p>
       </div>
-      <ol class="passos-uso">
-        <li><span>1</span><Icone nome="filtro" :tamanho="16" /> Filtre por nome ou gênero</li>
-        <li><span>2</span><Icone nome="grafico" :tamanho="16" /> Compare os números</li>
-        <li><span>3</span><Icone nome="controle" :tamanho="16" /> Clique em um jogo</li>
-      </ol>
     </header>
 
     <!-- Filtros -->
     <div class="filtros cartao">
       <div class="linha-filtros">
         <label class="campo-busca">
-          <Icone nome="busca" :tamanho="16" />
+          
           <input v-model="busca" placeholder="Nome do jogo..." />
         </label>
         <label class="campo-ordem">
-          <Icone nome="ordenar" :tamanho="15" />
+          
           <select v-model="ordem">
             <option value="avaliacao">Mais bem avaliados</option>
             <option value="menor_preco">Menor preço</option>
@@ -220,32 +209,32 @@ const ds = computed(() => sobre.value?.dataset)
           </select>
         </label>
         <button v-if="busca || genero" class="btn btn-escuro" @click="limparFiltros">
-          <Icone nome="x" :tamanho="14" /> Limpar
+          Limpar
         </button>
       </div>
       <div class="generos">
         <button :class="['chip-genero', { ativo: !genero }]" @click="genero = ''">
-          <Icone nome="controle" :tamanho="14" /> Todos
+          Todos
         </button>
         <button
           v-for="g in generos" :key="g"
           :class="['chip-genero', { ativo: genero === g }]"
           @click="genero = genero === g ? '' : g"
         >
-          <Icone :nome="iconeGenero(g)" :tamanho="14" /> {{ g }}
+          {{ g }}
         </button>
       </div>
     </div>
 
     <!-- Resumo do grupo filtrado -->
     <div v-if="resumo" class="resumo">
-      <div class="stat cartao"><span><Icone nome="controle" :tamanho="14" /> Jogos encontrados</span><strong>{{ fmt(resumo.total) }}</strong></div>
+      <div class="stat cartao"><span>Jogos encontrados</span><strong>{{ fmt(resumo.total) }}</strong></div>
       <div class="stat cartao">
-        <span><Icone :nome="moeda.atual === 'BRL' && moeda.cotacao ? 'cedula' : 'dolar'" :tamanho="14" /> Preço médio</span>
+        <span>Preço médio</span>
         <strong>{{ formatarPreco(resumo.precoMedio) }}</strong><small>só jogos pagos</small>
       </div>
-      <div class="stat cartao"><span><Icone nome="joinha" :tamanho="14" /> Avaliação média</span><strong>{{ resumo.avaliacaoMedia.toFixed(0) }}%</strong><small>avaliações positivas</small></div>
-      <div class="stat cartao"><span><Icone nome="presente" :tamanho="14" /> Gratuitos</span><strong>{{ fmt(resumo.gratuitos) }}</strong></div>
+      <div class="stat cartao"><span>Avaliação média</span><strong>{{ resumo.avaliacaoMedia.toFixed(0) }}%</strong><small>avaliações positivas</small></div>
+      <div class="stat cartao"><span>Gratuitos</span><strong>{{ fmt(resumo.gratuitos) }}</strong></div>
     </div>
 
     <!-- Lista -->
@@ -273,12 +262,10 @@ const ds = computed(() => sobre.value?.dataset)
           <div class="numeros">
             <span class="preco">{{ formatarPreco(j.preco) }}</span>
             <span class="plataformas">
-              <span v-for="p in j.plataformas" :key="p" :title="PLATAFORMAS[p].nome">
-                <Icone :nome="PLATAFORMAS[p].icone" :tamanho="13" />
-              </span>
+              <span v-for="p in j.plataformas" :key="p" :title="PLATAFORMAS[p].nome">{{ PLATAFORMAS[p].curto }}</span>
             </span>
             <span class="nota" :title="rotuloAvaliacao(j.avaliacao).texto">
-              <Icone nome="joinha" :tamanho="13" /> {{ j.avaliacao }}%
+              {{ j.avaliacao }}%
             </span>
           </div>
         </div>
@@ -291,7 +278,7 @@ const ds = computed(() => sobre.value?.dataset)
     <Transition name="ficha">
       <div v-if="selecionado" class="fundo-ficha" @click.self="selecionado = null">
         <aside class="ficha">
-          <button class="fechar" title="Fechar" @click="selecionado = null"><Icone nome="x" :tamanho="18" /></button>
+          <button class="fechar" title="Fechar" @click="selecionado = null">&times;</button>
           <CapaJogo :jogo="selecionado" />
 
           <div class="ficha-corpo">
@@ -300,23 +287,23 @@ const ds = computed(() => sobre.value?.dataset)
 
             <dl class="dados">
               <div>
-                <dt><Icone :nome="moeda.atual === 'BRL' && moeda.cotacao ? 'cedula' : 'dolar'" :tamanho="13" /> Preço</dt>
+                <dt>Preço</dt>
                 <dd>
                   {{ formatarPreco(selecionado.preco) }}
                   <small v-if="moeda.atual === 'BRL' && moeda.cotacao && selecionado.preco > 0">(US$ {{ selecionado.preco.toFixed(2) }})</small>
                 </dd>
               </div>
-              <div><dt><Icone nome="calendario" :tamanho="13" /> Lançamento</dt><dd>{{ selecionado.ano }}</dd></div>
+              <div><dt>Lançamento</dt><dd>{{ selecionado.ano }}</dd></div>
               <div>
-                <dt><Icone nome="monitor" :tamanho="13" /> Plataformas</dt>
+                <dt>Plataformas</dt>
                 <dd class="lista-plataformas">
                   <span v-for="p in selecionado.plataformas" :key="p">
-                    <Icone :nome="PLATAFORMAS[p].icone" :tamanho="14" /> {{ PLATAFORMAS[p].nome }}
+                    {{ PLATAFORMAS[p].nome }}
                   </span>
                 </dd>
               </div>
               <div>
-                <dt><Icone nome="joinha" :tamanho="13" /> Avaliação</dt>
+                <dt>Avaliação</dt>
                 <dd :style="{ color: rotuloAvaliacao(selecionado.avaliacao).cor }">
                   {{ selecionado.avaliacao }}% · {{ rotuloAvaliacao(selecionado.avaliacao).texto }}
                 </dd>
@@ -324,11 +311,11 @@ const ds = computed(() => sobre.value?.dataset)
             </dl>
 
             <button class="btn btn-verde prever" @click="preverParecido(selecionado)">
-              <Icone nome="grafico" :tamanho="16" /> Prever avaliação de um jogo assim
+              Prever avaliação de um jogo assim
             </button>
 
             <div class="titulo-secao parecidos-titulo" :style="{ color: nexus.cor }">
-              <Icone nome="calculadora" :tamanho="14" /> Jogos parecidos · sugeridos pelo {{ nexus.nome }}
+              Jogos parecidos · sugeridos pelo {{ nexus.nome }}
               <InfoBotao titulo="Como o Nexus calcula a afinidade" lado="cima">
                 <p>A afinidade (0 a 100%) soma três notas:</p>
                 <ul>
@@ -346,7 +333,6 @@ const ds = computed(() => sobre.value?.dataset)
                   <strong>{{ r.jogo.nome }}</strong>
                   <small class="motivo">
                     <template v-if="r.motivo.length">
-                      <Icone v-for="g in r.motivo" :key="g" :nome="iconeGenero(g)" :tamanho="11" />
                       em comum: {{ r.motivo.join(', ') }}
                     </template>
                     <template v-else>preço e avaliação parecidos</template>

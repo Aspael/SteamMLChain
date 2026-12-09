@@ -20,7 +20,7 @@ export const ICONE_GENERO = {
 export const iconeGenero = (genero) => ICONE_GENERO[genero] ?? 'controle'
 
 export const PLATAFORMAS = {
-  win: { nome: 'Windows', icone: 'windows' },
-  mac: { nome: 'macOS', icone: 'notebook' },
-  linux: { nome: 'Linux', icone: 'terminal' },
+  win: { nome: 'Windows', curto: 'Win', icone: 'windows' },
+  mac: { nome: 'macOS', curto: 'Mac', icone: 'notebook' },
+  linux: { nome: 'Linux', curto: 'Linux', icone: 'terminal' },
 }

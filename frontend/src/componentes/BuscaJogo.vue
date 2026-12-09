@@ -2,7 +2,6 @@
 // Campo de busca com sugestões de jogos (API ou, se ela estiver fora do ar, os jogos de exemplo).
 import { ref, watch } from 'vue'
 import CapaJogo from '@/componentes/CapaJogo.vue'
-import Icone from '@/componentes/Icone.vue'
 import { jogosApi } from '@/servicos/api'
 import { JOGOS_DEMO } from '@/servicos/dadosDemo'
 
@@ -58,12 +57,12 @@ function escolher(j) {
       <CapaJogo :jogo="props.modelValue" />
       <div class="info">
         <strong>{{ props.modelValue.nome }}</strong>
-        <button type="button" class="trocar" @click="emit('update:modelValue', null)"><Icone nome="trocar" :tamanho="13" /> Trocar</button>
+        <button type="button" class="trocar" @click="emit('update:modelValue', null)">Trocar</button>
       </div>
     </div>
 
     <div v-else class="campo">
-      <Icone nome="busca" :tamanho="16" class="lupa" />
+      
       <input v-model="termo" placeholder="Digite o nome do jogo..." @focus="aberto = opcoes.length > 0" @blur="fecharDepois" />
       <ul v-if="aberto" class="opcoes">
         <li v-if="buscando" class="vazio">Buscando...</li>
