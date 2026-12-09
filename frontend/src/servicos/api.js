@@ -2,7 +2,8 @@
 export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '')
 
 // Sem resposta em `tempoLimite` ms, a chamada falha e a tela usa o modo DEMO.
-async function requisicao(caminho, opcoes = {}, tempoLimite = 15000) {
+// 60 s porque o plano gratuito do Render "dorme" e a primeira resposta pode levar ~50 s.
+async function requisicao(caminho, opcoes = {}, tempoLimite = 60000) {
   const controle = new AbortController()
   const timer = setTimeout(() => controle.abort(), tempoLimite)
   try {

@@ -16,8 +16,6 @@ services:
         sync: false # preencha no painel do Render
       - key: LLM_MODEL
         value: anthropic:claude-sonnet-5-5
-      - key: LLM_TEMPERATURE
-        value: "0"
       - key: RELEASE_REPO
         value: Aspael/ML-STEAMCOST
       - key: RELEASE_TAG

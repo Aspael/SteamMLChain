@@ -16,7 +16,10 @@ def _lista(valor: str) -> list[str]:
 @dataclass(frozen=True)
 class Settings:
     llm_model: str = field(default_factory=lambda: os.getenv("LLM_MODEL", "anthropic:claude-sonnet-5-5"))
-    llm_temperature: float = field(default_factory=lambda: float(os.getenv("LLM_TEMPERATURE", "0")))
+    # Opcional: alguns modelos (ex.: claude-sonnet-5-5) não aceitam temperature; vazio = não envia.
+    llm_temperature: float | None = field(
+        default_factory=lambda: float(os.environ["LLM_TEMPERATURE"]) if os.getenv("LLM_TEMPERATURE") else None
+    )
 
     release_repo: str = field(default_factory=lambda: os.getenv("RELEASE_REPO", "Aspael/ML-STEAMCOST"))
     release_tag: str = field(default_factory=lambda: os.getenv("RELEASE_TAG", "v1.1.0"))
