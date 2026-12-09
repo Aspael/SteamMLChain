@@ -21,7 +21,7 @@ services:
       - key: RELEASE_REPO
         value: Aspael/ML-STEAMCOST
       - key: RELEASE_TAG
-        value: v1.0.0
+        value: v1.1.0
       - key: CORS_ORIGINS
         sync: false # ex.: https://seu-app.vercel.app
       - key: CORS_ORIGIN_REGEX

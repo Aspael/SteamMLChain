@@ -2,7 +2,7 @@
 
 Sistema multiagente (LangChain + LangGraph) que responde perguntas sobre jogos da Steam
 usando o dataset e o modelo campeão da release
-[ML-STEAMCOST v1.0.0](https://github.com/Aspael/ML-STEAMCOST/releases/tag/v1.0.0).
+[ML-STEAMCOST v1.1.0](https://github.com/Aspael/ML-STEAMCOST/releases/tag/v1.1.0) (modelo campeão v1 com 100 das 300 árvores, para caber em 512 MB).
 
 > Status: base do backend pronta (API + agentes + modelo) e frontend conectado.
 
@@ -124,9 +124,8 @@ npm run dev                       # http://localhost:5173
 **Vercel:** importe o repositório com Root Directory = `frontend` e defina
 `VITE_API_URL` com a URL `https://<servico>.onrender.com`.
 
-> **Memória:** com o modelo carregado a API usa ~400 MB, com pico de ~570 MB ao iniciar.
-> O plano gratuito do Render tem 512 MB, então pode faltar memória. Saídas: um plano com
-> mais RAM ou um modelo mais leve (menos árvores / `min_samples_leaf` maior) na release.
+> **Memória:** a release v1.1.0 usa o modelo com 100 árvores; a API fica em ~300 MB e cabe nos
+> 512 MB do plano gratuito. Com a v1.0.0 (300 árvores) o pico passa de 560 MB e o Render derruba o serviço.
 >
 > No plano gratuito o Render hiberna após ~15 min sem uso (primeira resposta ~50 s) e o
 > disco é apagado a cada deploy/reinício: os arquivos da release precisam ser baixados na
