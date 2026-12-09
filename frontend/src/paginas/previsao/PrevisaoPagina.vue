@@ -1,8 +1,12 @@
 <script setup>
 import { reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { GENEROS } from '@/servicos/dadosDemo'
 import Icone from '@/componentes/Icone.vue'
-import { estado, executarTarefaDemo } from '@/servicos/orquestrador'
+import OrquestradorPainel from '@/componentes/OrquestradorPainel.vue'
+import { AGENTES, estado, executarTarefaDemo } from '@/servicos/orquestrador'
+
+const oraculo = AGENTES.agente_modelo
 
 const entrada = reactive({
   nome: '',
@@ -14,6 +18,18 @@ const entrada = reactive({
   multiplayer: false,
 })
 const resultado = ref(null)
+
+// Preenchimento vindo da ficha de um jogo em "Explorar jogos" (?nome=&generos=&plataformas=&ano=)
+const route = useRoute()
+const origem = ref(null)
+if (route.query.generos) {
+  const q = route.query
+  entrada.nome = q.nome ?? ''
+  entrada.generos = String(q.generos).split(',').filter((g) => GENEROS.includes(g))
+  entrada.plataformas = q.plataformas ? String(q.plataformas).split(',') : ['win']
+  if (q.ano) entrada.ano = Number(q.ano)
+  origem.value = entrada.nome
+}
 
 const PLATAFORMAS = [
   { id: 'win', nome: 'Windows' },
@@ -61,10 +77,13 @@ const maiorFator = () => Math.max(...resultado.value.fatores.map((f) => Math.abs
 
 <template>
   <section>
-    <h1 class="titulo"><Icone nome="grafico" :tamanho="26" /> Previsão do modelo</h1>
+    <h1 class="titulo"><Icone nome="grafico" :tamanho="26" /> Previsão de preço <span class="selo-demo">DEMO</span></h1>
     <p class="sub">
-      Descreva um jogo e o agente de modelo estima o preço.
-      <span class="selo-demo">DEMO</span>
+      Descreva um jogo e o <b :style="{ color: oraculo.cor }">{{ oraculo.nome }}</b> (agente do modelo de ML) estima quanto ele deveria custar.
+      Ao lado, o <b>orquestrador</b> mostra em tempo real qual agente foi chamado e cada passo até o resultado.
+    </p>
+    <p v-if="origem" class="origem">
+      <Icone nome="info" :tamanho="14" /> Formulário preenchido a partir de <b>{{ origem }}</b>. Ajuste o que quiser e clique em Prever preço.
     </p>
 
     <div class="layout">
@@ -125,12 +144,13 @@ const maiorFator = () => Math.max(...resultado.value.fatores.map((f) => Math.abs
         </button>
       </form>
 
+      <div class="coluna">
       <div class="resultado cartao">
         <div class="titulo-secao"><Icone nome="alvo" :tamanho="14" /> Resultado</div>
 
         <div v-if="estado.rodando && !resultado" class="carregando">
           <div class="barra"><i /></div>
-          <p>O agente de modelo está processando...</p>
+          <p>O {{ oraculo.nome }} está processando...</p>
         </div>
 
         <div v-else-if="!resultado" class="vazio">
@@ -168,12 +188,22 @@ const maiorFator = () => Math.max(...resultado.value.fatores.map((f) => Math.abs
           </ul>
         </template>
       </div>
+
+      <OrquestradorPainel />
+      </div>
     </div>
   </section>
 </template>
 
 <style scoped>
-.sub { color: var(--texto-fraco); display: flex; gap: 0.5rem; align-items: center; margin: 0.3rem 0 1.5rem; }
+.sub { color: var(--texto-fraco); line-height: 1.5; max-width: 760px; margin: 0.4rem 0 1.2rem; }
+.sub b { color: var(--texto); }
+.origem {
+  display: flex; align-items: center; gap: 0.5rem; margin: 0 0 1.2rem; padding: 0.55rem 0.8rem; font-size: 0.85rem;
+  background: rgba(102, 192, 244, 0.1); border-left: 3px solid var(--destaque); border-radius: 2px;
+}
+.origem b { color: #fff; }
+.coluna { display: flex; flex-direction: column; gap: 1.2rem; min-width: 0; }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
 
 .formulario { padding: 1.2rem; display: flex; flex-direction: column; gap: 1rem; }
@@ -188,8 +218,8 @@ label, .campo { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0
 .slider { padding: 0; accent-color: var(--destaque); box-shadow: none; border: none; background: none; }
 .grande { display: flex; justify-content: center; align-items: center; gap: 0.5rem; padding: 0.8rem; font-size: 1rem; letter-spacing: 0.04em; }
 
-.resultado { padding: 1.2rem; min-height: 360px; }
-.vazio, .carregando { text-align: center; color: var(--texto-fraco); padding: 3rem 1rem; }
+.resultado { padding: 1.2rem; }
+.vazio, .carregando { text-align: center; color: var(--texto-fraco); padding: 1.5rem 1rem; }
 .controle { opacity: 0.4; color: var(--destaque); }
 .titulo { display: flex; align-items: center; gap: 0.6rem; }
 .titulo .icone { color: var(--destaque); }

@@ -41,20 +41,17 @@ watch(
 </script>
 
 <template>
-  <aside class="painel" :class="{ fechado: !estado.aberto, rodando: estado.rodando }">
-    <header @click="estado.aberto = !estado.aberto">
+  <section class="painel" :class="{ rodando: estado.rodando }">
+    <header>
       <span class="led" :class="statusTexto.toLowerCase()" />
       <Icone nome="atividade" :tamanho="15" class="icone-topo" />
       <strong>ORQUESTRADOR</strong>
       <span v-if="estado.modo === 'demo'" class="selo-demo">DEMO</span>
       <span v-else-if="estado.modo === 'api'" class="selo-api">AO VIVO</span>
       <span class="status">{{ statusTexto }}</span>
-      <button class="minimizar" :title="estado.aberto ? 'Minimizar' : 'Abrir'">
-        <Icone :nome="estado.aberto ? 'seta-baixo' : 'seta-cima'" :tamanho="16" />
-      </button>
     </header>
 
-    <div v-show="estado.aberto" class="corpo">
+    <div class="corpo">
       <!-- Grafo dos agentes -->
       <svg class="grafo" viewBox="0 0 300 130">
         <defs>
@@ -92,7 +89,7 @@ watch(
       <!-- Linha do tempo dos passos -->
       <ol ref="lista" class="passos">
         <li v-if="!estado.passos.length" class="vazio">
-          Nenhuma execução ainda. Fale com os agentes no chat ou busque um jogo para ver cada passo aqui.
+          Nenhuma execução ainda. Clique em "Prever preço" ou fale com os agentes no chat para ver cada passo aqui.
         </li>
         <li v-for="p in estado.passos" :key="p.id" :class="['passo', p.status]">
           <span
@@ -120,21 +117,16 @@ watch(
         <span v-if="!estado.rodando && estado.duracao">{{ (estado.duracao / 1000).toFixed(1) }}s total</span>
       </footer>
     </div>
-  </aside>
+  </section>
 </template>
 
 <style scoped>
 .painel {
-  position: fixed;
-  left: 1rem;
-  bottom: 1rem;
-  width: 340px;
-  z-index: 50;
   background: linear-gradient(180deg, #1e2a38 0%, #121a23 100%);
   border: 1px solid #000;
   border-radius: 4px;
   box-shadow: 0 0 0 1px #2f4256, 0 10px 30px rgba(0, 0, 0, 0.7);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   overflow: hidden;
 }
 .painel.rodando { box-shadow: 0 0 0 1px var(--destaque), 0 0 18px rgba(102, 192, 244, 0.35), 0 10px 30px rgba(0, 0, 0, 0.7); }
@@ -145,13 +137,10 @@ header {
   gap: 0.5rem;
   padding: 0.5rem 0.7rem;
   background: linear-gradient(90deg, #2a475e, #1b2838);
-  cursor: pointer;
-  user-select: none;
 }
 .icone-topo { color: var(--destaque); }
 header strong { color: #fff; letter-spacing: 0.12em; font-size: 0.75rem; }
 .status { margin-left: auto; color: var(--texto-fraco); font-size: 0.68rem; letter-spacing: 0.08em; }
-.minimizar { display: flex; background: none; border: none; color: var(--texto); cursor: pointer; padding: 0 0.2rem; }
 .selo-api { font-size: 0.65rem; font-weight: 700; padding: 0.1rem 0.4rem; border-radius: 2px; background: var(--verde); color: #1b1b1b; }
 
 .led { width: 8px; height: 8px; border-radius: 50%; background: #5b6875; }
@@ -178,7 +167,7 @@ header strong { color: #fff; letter-spacing: 0.12em; font-size: 0.75rem; }
   background: rgba(0, 0, 0, 0.25);
 }
 
-.passos { list-style: none; margin: 0; padding: 0.4rem; max-height: 220px; overflow-y: auto; }
+.passos { list-style: none; margin: 0; padding: 0.4rem; max-height: 300px; overflow-y: auto; }
 .vazio { color: var(--texto-fraco); padding: 0.8rem 0.4rem; text-align: center; line-height: 1.4; }
 .passo {
   display: flex;
@@ -207,8 +196,4 @@ footer { display: flex; gap: 1rem; padding: 0.4rem 0.7rem; border-top: 1px solid
 @keyframes gira { to { transform: rotate(360deg); } }
 @keyframes fluxo { to { stroke-dashoffset: -10; } }
 @keyframes entra { from { opacity: 0; transform: translateX(8px); } }
-
-@media (max-width: 600px) {
-  .painel { left: 0.5rem; right: 0.5rem; bottom: 3.8rem; width: auto; }
-}
 </style>

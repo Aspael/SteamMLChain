@@ -2,13 +2,11 @@
 // Similaridade = gêneros em comum (60%) + preço parecido (20%) + avaliação parecida (20%).
 import { JOGOS_DEMO } from './dadosDemo'
 
-const precoFinal = (j) => j.preco * (1 - j.desconto / 100)
-
 export function similaridade(a, b) {
   const ga = new Set(a.generos)
   const comuns = b.generos.filter((g) => ga.has(g)).length
   const generos = comuns / new Set([...a.generos, ...b.generos]).size
-  const preco = 1 - Math.min(Math.abs(precoFinal(a) - precoFinal(b)) / 60, 1)
+  const preco = 1 - Math.min(Math.abs(a.preco - b.preco) / 60, 1)
   const avaliacao = 1 - Math.min(Math.abs(a.avaliacao - b.avaliacao) / 40, 1)
   return generos * 0.6 + preco * 0.2 + avaliacao * 0.2
 }
