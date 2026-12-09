@@ -106,7 +106,7 @@ export function insightsPrevisao(resultado, cenarios = []) {
       texto: 'Nenhuma das mudanças simples testadas aumentou a chance de forma relevante.',
     })
   }
-  const pior = cenarios.at(-1)
+  const pior = cenarios[cenarios.length - 1]
   if (pior && pior.delta <= -0.5) {
     lista.push({
       tipo: 'negativo', icone: 'x',

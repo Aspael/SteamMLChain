@@ -9,6 +9,7 @@ import { jogosApi, sobreDados } from '@/servicos/api'
 import { PLATAFORMAS } from '@/servicos/catalogo'
 import { JOGOS_DEMO, rotuloAvaliacao } from '@/servicos/dadosDemo'
 import { formatarCotacao, formatarPreco, moeda } from '@/servicos/moeda'
+import { concluir } from '@/servicos/conquistas'
 import { AGENTES } from '@/servicos/orquestrador'
 import { recomendarParecidos } from '@/servicos/recomendacao'
 
@@ -117,6 +118,7 @@ const parecidos = ref([])
 watch(selecionado, async (jogo) => {
   parecidos.value = []
   if (!jogo) return
+  concluir('explorar')
   if (modo.value === 'api') {
     try {
       parecidos.value = await jogosApi.parecidos(jogo.id)
@@ -173,7 +175,7 @@ const ds = computed(() => sobre.value?.dataset)
               </ul>
               <p v-if="ds?.filtros?.length">
                 Do arquivo bruto ({{ fmt(ds.filtros[0].restantes + ds.filtros[0].removidos) }} itens),
-                {{ fmt(ds.filtros.at(-1).removidos) }} saíram só por ter poucas avaliações.
+                {{ fmt(ds.filtros[ds.filtros.length - 1].removidos) }} saíram só por ter poucas avaliações.
               </p>
               <p>
                 <b>Avaliação</b> = % de avaliações positivas. <b>Preço</b> = preço em dólar na data da coleta<template v-if="moeda.cotacao">, convertido para real pela cotação de hoje ({{ formatarCotacao() }})</template>.

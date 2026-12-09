@@ -1,4 +1,5 @@
 <script setup>
+import ConquistaToast from '@/componentes/ConquistaToast.vue'
 import StatusApi from '@/componentes/StatusApi.vue'
 import MoedaSeletor from '@/componentes/MoedaSeletor.vue'
 </script>
@@ -22,6 +23,8 @@ import MoedaSeletor from '@/componentes/MoedaSeletor.vue'
   <main class="conteudo">
     <RouterView />
   </main>
+
+  <ConquistaToast />
 
 </template>
 
@@ -61,10 +64,19 @@ nav a:hover { color: #fff; }
 nav a.router-link-active { color: var(--destaque); border-bottom-color: var(--destaque); }
 .conteudo { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem 8rem; }
 
-@media (max-width: 700px) {
+@media (max-width: 860px) {
   .interno { gap: 1rem; }
-  .logo { font-size: 1.1rem; }
-  nav { gap: 1rem; }
-  nav a { font-size: 0.8rem; }
+  nav { gap: 1.1rem; }
+  nav a { font-size: 0.82rem; }
+}
+
+/* Celular: logo + moeda + API na primeira linha, menu inteiro na segunda (rola de lado se precisar). */
+@media (max-width: 640px) {
+  .interno { flex-wrap: wrap; height: auto; padding: 0.6rem 1rem 0; gap: 0.6rem; }
+  .logo { font-size: 1.1rem; flex: 1; }
+  nav { order: 3; flex-basis: 100%; height: 42px; gap: 1.2rem; overflow-x: auto; scrollbar-width: none; }
+  nav::-webkit-scrollbar { display: none; }
+  nav a { white-space: nowrap; font-size: 0.78rem; }
+  .conteudo { padding: 1.2rem 1rem 6rem; }
 }
 </style>

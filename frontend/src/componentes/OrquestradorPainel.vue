@@ -25,7 +25,7 @@ const statusTexto = computed(() => {
 const agora = computed(() => {
   if (estado.rodando) {
     const ativo = AGENTES[estado.agenteAtivo]
-    const ultimo = estado.passos.at(-1)
+    const ultimo = estado.passos[estado.passos.length - 1]
     if (ultimo?.tipo === 'ferramenta') return `${AGENTES[ultimo.agente]?.nome} está usando "${ultimo.ferramenta}": ${FERRAMENTAS[ultimo.ferramenta] ?? ultimo.detalhe}`
     if (ativo) return `${ativo.nome} (${ativo.papel.toLowerCase()}) está trabalhando no pedido...`
     return 'Iniciando...'
