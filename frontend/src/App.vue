@@ -1,6 +1,6 @@
 <script setup>
 import StatusApi from '@/componentes/StatusApi.vue'
-import ChatAgentes from '@/componentes/ChatAgentes.vue'
+import MoedaSeletor from '@/componentes/MoedaSeletor.vue'
 import Icone from '@/componentes/Icone.vue'
 </script>
 
@@ -8,13 +8,13 @@ import Icone from '@/componentes/Icone.vue'
   <header class="topo">
     <div class="interno">
       <RouterLink to="/" class="logo">
-        <span class="logo-icone"><Icone nome="controle" :tamanho="22" /></span>
-        <span class="logo-texto">STEAM<b>AGENT</b></span>
+        STEAM<b>AGENT</b>
       </RouterLink>
       <nav>
         <RouterLink to="/jogos"><Icone nome="banco" :tamanho="17" /> Explorar jogos</RouterLink>
         <RouterLink to="/previsao"><Icone nome="grafico" :tamanho="17" /> Previsão de avaliação</RouterLink>
       </nav>
+      <MoedaSeletor />
       <StatusApi />
     </div>
   </header>
@@ -23,7 +23,6 @@ import Icone from '@/componentes/Icone.vue'
     <RouterView />
   </main>
 
-  <ChatAgentes />
 </template>
 
 <style scoped>
@@ -43,13 +42,8 @@ import Icone from '@/componentes/Icone.vue'
   padding: 0 1.5rem;
   height: 64px;
 }
-.logo { display: flex; align-items: center; gap: 0.5rem; color: #fff; text-decoration: none; font-size: 1.3rem; letter-spacing: 0.08em; }
+.logo { color: #fff; text-decoration: none; font-size: 1.35rem; letter-spacing: 0.1em; white-space: nowrap; }
 .logo b { color: var(--destaque); font-weight: 700; }
-.logo-icone {
-  width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%;
-  color: #fff; background: radial-gradient(circle at 30% 30%, #67c1f5, #1a5a85 70%);
-  box-shadow: 0 0 12px rgba(102, 192, 244, 0.55), inset 0 0 0 2px rgba(255, 255, 255, 0.15);
-}
 nav { display: flex; gap: 1.8rem; flex: 1; height: 100%; }
 nav a {
   display: flex;
@@ -69,7 +63,7 @@ nav a.router-link-active { color: var(--destaque); border-bottom-color: var(--de
 
 @media (max-width: 700px) {
   .interno { gap: 1rem; }
-  .logo-texto { display: none; }
+  .logo { font-size: 1.1rem; }
   nav { gap: 1rem; }
 }
 </style>

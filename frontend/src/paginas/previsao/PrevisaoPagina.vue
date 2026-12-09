@@ -1,10 +1,13 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import ChatAgentes from '@/componentes/ChatAgentes.vue'
 import Icone from '@/componentes/Icone.vue'
 import OrquestradorPainel from '@/componentes/OrquestradorPainel.vue'
 import { preverAvaliacao } from '@/servicos/api'
+import { PLATAFORMAS as INFO_PLATAFORMAS, iconeGenero } from '@/servicos/catalogo'
 import { GENEROS } from '@/servicos/dadosDemo'
+import { emReal, formatarCotacao, moeda } from '@/servicos/moeda'
 import { AGENTES, estado, executarTarefaDemo, reproduzirPassosDaApi } from '@/servicos/orquestrador'
 
 const oraculo = AGENTES.agente_modelo
@@ -36,11 +39,16 @@ if (route.query.generos) {
   origem.value = entrada.nome
 }
 
-const PLATAFORMAS = [
-  { id: 'win', nome: 'Windows' },
-  { id: 'mac', nome: 'macOS' },
-  { id: 'linux', nome: 'Linux' },
-]
+const PLATAFORMAS = Object.entries(INFO_PLATAFORMAS).map(([id, p]) => ({ id, ...p }))
+
+// O modelo trabalha em dólar; com R$ selecionado o campo aceita reais e converte pela cotação.
+const precoCampo = computed({
+  get: () => (emReal() ? Math.round(entrada.preco * moeda.cotacao.usd_brl * 100) / 100 : entrada.preco),
+  set: (v) => {
+    const n = Number(v) || 0
+    entrada.preco = emReal() ? Math.round((n / moeda.cotacao.usd_brl) * 100) / 100 : n
+  },
+})
 
 function alternar(lista, valor) {
   const i = lista.indexOf(valor)
@@ -142,7 +150,7 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
               v-for="g in GENEROS" :key="g" type="button"
               :class="['chip', { ativo: entrada.generos.includes(g) }]"
               @click="alternar(entrada.generos, g)"
-            >{{ g }}</button>
+            ><Icone :nome="iconeGenero(g)" :tamanho="13" /> {{ g }}</button>
           </div>
         </div>
 
@@ -153,15 +161,17 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
               v-for="p in PLATAFORMAS" :key="p.id" type="button"
               :class="['chip', { ativo: entrada.plataformas.includes(p.id) }]"
               @click="alternar(entrada.plataformas, p.id)"
-            >{{ p.nome }}</button>
+            ><Icone :nome="p.icone" :tamanho="13" /> {{ p.nome }}</button>
           </div>
         </div>
 
         <div class="linha">
-          <label>Preço (US$)
-            <input v-model.number="entrada.preco" type="number" min="0" max="1000" step="0.01" />
+          <label>
+            <span class="rotulo-icone"><Icone :nome="emReal() ? 'cedula' : 'dolar'" :tamanho="13" /> Preço ({{ emReal() ? 'R$' : 'US$' }})</span>
+            <input v-model.number="precoCampo" type="number" min="0" :max="emReal() ? 6000 : 1000" step="0.01" />
+            <small v-if="emReal()" class="conversao">= US$ {{ entrada.preco.toFixed(2) }} para o modelo · {{ formatarCotacao() }}</small>
           </label>
-          <label>Ano de lançamento
+          <label><span class="rotulo-icone"><Icone nome="calendario" :tamanho="13" /> Ano de lançamento</span>
             <input v-model.number="entrada.ano" type="number" min="1997" max="2035" />
           </label>
         </div>
@@ -245,6 +255,9 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
         <OrquestradorPainel />
       </div>
     </div>
+
+    <!-- Chat com os agentes: fica só nesta página -->
+    <ChatAgentes />
   </section>
 </template>
 
@@ -308,4 +321,7 @@ label, .campo { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0
 @keyframes varre { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 
 @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+.chip { display: inline-flex; align-items: center; gap: 0.3rem; }
+.rotulo-icone { display: inline-flex; align-items: center; gap: 0.3rem; }
+.conversao { display: block; margin-top: 0.25rem; font-size: 0.72rem; color: var(--texto-fraco); }
 </style>

@@ -37,3 +37,5 @@ export const jogosApi = {
 }
 
 export const preverAvaliacao = (entrada) => api.post('/previsao', entrada)
+
+export const sobreDados = () => api.get('/sobre')

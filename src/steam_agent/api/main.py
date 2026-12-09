@@ -7,6 +7,8 @@ Rotas:
     GET  /health                    health check do Render
     GET  /status                    estado do dataset/modelo e do LLM
     GET  /agentes                   quem são os agentes
+    GET  /sobre                     de onde vêm os dados (quantidade, anos, filtros) e o modelo
+    GET  /cotacao                   dólar -> real (AwesomeAPI, reserva Frankfurter), cache de 30 min
     GET  /jogos                     busca no dataset (?busca=&genero=&ordem=&limite=&offset=)
     GET  /jogos/generos             gêneros disponíveis
     GET  /jogos/{app_id}            um jogo
@@ -18,13 +20,16 @@ Rotas:
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from steam_agent.agentes.registro import AGENTES
+from steam_agent.api.dependencias import exigir_recursos
 from steam_agent.api.rotas import chat, jogos, previsao
 from steam_agent.config.settings import settings
 from steam_agent.data import recursos
+from steam_agent.data.cotacao import obter_cotacao
+from steam_agent.data.recursos import Recursos
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
@@ -66,6 +71,19 @@ def status() -> dict:
 @app.get("/agentes")
 def listar_agentes() -> dict:
     return AGENTES
+
+
+@app.get("/sobre")
+def sobre(rec: Recursos = Depends(exigir_recursos)) -> dict:
+    return {"dataset": rec.info_dataset, "modelo": rec.info_modelo}
+
+
+@app.get("/cotacao")
+def cotacao() -> dict:
+    valor = obter_cotacao()
+    if valor is None:
+        raise HTTPException(503, "Nenhuma fonte de cotação respondeu")
+    return valor
 
 
 app.include_router(jogos.router, prefix="/jogos")

@@ -78,3 +78,18 @@ def test_chat_transmite_eventos(monkeypatch, grafo_falso):
     assert r.status_code == 200
     eventos = [json.loads(linha) for linha in r.text.splitlines() if linha]
     assert eventos[-1] == {"tipo": "resposta", "texto": "Resposta final do Atlas"}
+
+
+def test_sobre_descreve_o_dataset():
+    corpo = client.get("/sobre").json()
+    assert corpo["dataset"]["total"] == 48
+    assert corpo["dataset"]["ano_min"] <= corpo["dataset"]["ano_max"]
+
+
+def test_cotacao(monkeypatch):
+    from steam_agent.data import cotacao
+
+    monkeypatch.setattr(cotacao, "_cache", None)
+    monkeypatch.setattr(cotacao, "_awesomeapi", lambda: (_ for _ in ()).throw(OSError("fora do ar")))
+    monkeypatch.setattr(cotacao, "_frankfurter", lambda: {"usd_brl": 5.5, "fonte": "teste", "atualizado_em": "hoje"})
+    assert client.get("/cotacao").json()["usd_brl"] == 5.5
