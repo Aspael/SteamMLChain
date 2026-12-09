@@ -136,7 +136,7 @@ function limparFiltros() {
 
 function preverParecido(j) {
   router.push({
-    path: '/previsao',
+    path: '/ferramentas/previsao',
     query: {
       nome: `Parecido com ${j.nome}`,
       generos: j.generos.join(','),

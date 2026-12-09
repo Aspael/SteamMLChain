@@ -1,7 +1,8 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
-import { AGENTES, estado } from '@/servicos/orquestrador'
+import { AGENTES, FERRAMENTAS, TIPOS_PASSO, estado } from '@/servicos/orquestrador'
 import Icone from '@/componentes/Icone.vue'
+import InfoBotao from '@/componentes/InfoBotao.vue'
 
 const totalAgentes = Object.keys(AGENTES).length
 
@@ -9,9 +10,9 @@ const lista = ref(null)
 
 const nos = [
   { id: 'agente_supervisor', x: 150, y: 28 },
-  { id: 'agente_dados', x: 50, y: 102 },
-  { id: 'agente_modelo', x: 150, y: 102 },
-  { id: 'agente_recomendacao', x: 250, y: 102 },
+  { id: 'agente_dados', x: 50, y: 112 },
+  { id: 'agente_modelo', x: 150, y: 112 },
+  { id: 'agente_recomendacao', x: 250, y: 112 },
 ]
 
 const statusTexto = computed(() => {
@@ -19,6 +20,31 @@ const statusTexto = computed(() => {
   if (estado.passos.some((p) => p.status === 'erro')) return 'ERRO'
   if (estado.passos.length) return 'CONCLUÍDO'
   return 'OCIOSO'
+})
+
+// Frase sobre o que está acontecendo agora (ou o que aconteceu).
+const agora = computed(() => {
+  if (estado.rodando) {
+    const ativo = AGENTES[estado.agenteAtivo]
+    const ultimo = estado.passos.at(-1)
+    if (ultimo?.tipo === 'ferramenta') return `${AGENTES[ultimo.agente]?.nome} está usando "${ultimo.ferramenta}": ${FERRAMENTAS[ultimo.ferramenta] ?? ultimo.detalhe}`
+    if (ativo) return `${ativo.nome} (${ativo.papel.toLowerCase()}) está trabalhando no pedido...`
+    return 'Iniciando...'
+  }
+  return ''
+})
+
+// Resumo em linguagem natural depois que termina.
+const resumo = computed(() => {
+  if (estado.rodando || !estado.passos.length) return null
+  const especialistas = estado.visitados.filter((a) => a !== 'agente_supervisor').map((a) => AGENTES[a]?.nome)
+  const ferramentas = [...new Set(estado.passos.filter((p) => p.tipo === 'ferramenta').map((p) => p.ferramenta))]
+  if (estado.passos.some((p) => p.status === 'erro')) return 'A execução parou com erro. Veja o último passo acima para o motivo.'
+  let texto = 'O Atlas recebeu o pedido'
+  if (especialistas.length) texto += ` e encaminhou para ${especialistas.join(' e ')}`
+  texto += '.'
+  if (ferramentas.length) texto += ` Ferramentas usadas: ${ferramentas.join(', ')}.`
+  return `${texto} Tudo pronto em ${(estado.duracao / 1000).toFixed(1)}s.`
 })
 
 const segundos = (ms) => `+${(ms / 1000).toFixed(1)}s`
@@ -30,6 +56,8 @@ const classeNo = (id) => ({
 
 const arestaAtiva = (destino) =>
   estado.visitados.includes(destino) && estado.visitados.includes('agente_supervisor')
+
+const explicacao = (p) => (p.tipo === 'ferramenta' ? FERRAMENTAS[p.ferramenta] : null)
 
 watch(
   () => estado.passos.length,
@@ -49,21 +77,34 @@ watch(
       <span v-if="estado.modo === 'demo'" class="selo-demo">DEMO</span>
       <span v-else-if="estado.modo === 'api'" class="selo-api">AO VIVO</span>
       <span class="status">{{ statusTexto }}</span>
+      <InfoBotao titulo="Como ler o orquestrador">
+        <p>O orquestrador mostra <b>como</b> a resposta foi construída, passo a passo.</p>
+        <ul>
+          <li><b>Diagrama</b>: o Atlas (supervisor) fica em cima e distribui o trabalho para os especialistas embaixo. O agente que está trabalhando brilha; os que participaram ficam coloridos.</li>
+          <li v-for="(t, k) in TIPOS_PASSO" :key="k"><b>{{ t.rotulo }}</b>: {{ t.texto }}.</li>
+          <li><b>+0.0s</b>: tempo desde o início do pedido.</li>
+        </ul>
+      </InfoBotao>
     </header>
 
     <div class="corpo">
+      <p class="intro">
+        Cada pedido passa pelo <b>Atlas</b>, que chama o especialista certo. Acompanhe abaixo quem trabalhou e o que fez.
+      </p>
+
       <!-- Grafo dos agentes -->
-      <svg class="grafo" viewBox="0 0 300 130">
+      <svg class="grafo" viewBox="0 0 300 140">
         <defs>
           <filter id="brilho"><feGaussianBlur stdDeviation="3" /></filter>
         </defs>
         <line
           v-for="n in nos.slice(1)" :key="'l' + n.id"
-          :x1="nos[0].x" :y1="nos[0].y + 14" :x2="n.x" :y2="n.y - 14"
+          :x1="nos[0].x" :y1="nos[0].y + 30" :x2="n.x" :y2="n.y - 14"
           class="aresta" :class="{ ligada: arestaAtiva(n.id), fluxo: estado.agenteAtivo === n.id }"
           :style="{ stroke: arestaAtiva(n.id) ? AGENTES[n.id].cor : undefined }"
         />
         <g v-for="n in nos" :key="n.id" class="no" :class="classeNo(n.id)">
+          <title>{{ AGENTES[n.id].nome }} · {{ AGENTES[n.id].papel }}: {{ AGENTES[n.id].funcao }}</title>
           <rect
             v-if="estado.agenteAtivo === n.id"
             :x="n.x - 46" :y="n.y - 16" width="92" height="32" rx="4"
@@ -81,15 +122,19 @@ watch(
                 :fill="classeNo(n.id).visitado ? AGENTES[n.id].cor : '#5b6875'">
             {{ AGENTES[n.id].nome }}
           </text>
+          <text :x="n.x" :y="n.y + 25" text-anchor="middle" class="papel">{{ AGENTES[n.id].papel }}</text>
         </g>
       </svg>
 
-      <p v-if="estado.pergunta" class="pergunta" :title="estado.pergunta"><Icone nome="seta-dir" :tamanho="12" /> {{ estado.pergunta }}</p>
+      <p v-if="estado.pergunta" class="pergunta" :title="estado.pergunta"><Icone nome="seta-dir" :tamanho="12" /> Pedido: {{ estado.pergunta }}</p>
+      <p v-if="agora" class="agora"><span class="spinner" /> {{ agora }}</p>
 
       <!-- Linha do tempo dos passos -->
       <ol ref="lista" class="passos">
         <li v-if="!estado.passos.length" class="vazio">
-          Nenhuma execução ainda. Clique em "Prever avaliação" ou fale com os agentes no chat para ver cada passo aqui.
+          <Icone nome="atividade" :tamanho="28" :traco="1.5" />
+          <span>Nenhuma execução ainda.</span>
+          <small>Quando você usar uma ferramenta, cada etapa aparece aqui: quem assumiu, para quem foi encaminhado, quais funções rodaram e quanto tempo levou.</small>
         </li>
         <li v-for="p in estado.passos" :key="p.id" :class="['passo', p.status]">
           <span
@@ -98,9 +143,13 @@ watch(
           ><Icone :nome="AGENTES[p.agente]?.icone ?? 'monitor'" :tamanho="12" /></span>
           <div class="texto">
             <div class="linha">
-              <span class="titulo">{{ p.titulo }}</span>
+              <span class="titulo">
+                <span class="tipo" :class="p.tipo">{{ TIPOS_PASSO[p.tipo]?.rotulo ?? p.tipo }}</span>
+                {{ p.titulo }}
+              </span>
               <span class="tempo">{{ segundos(p.tempo) }}</span>
             </div>
+            <div v-if="explicacao(p)" class="explicacao">{{ explicacao(p) }}</div>
             <div v-if="p.detalhe" class="detalhe">{{ p.detalhe }}</div>
           </div>
           <span class="marca-passo">
@@ -110,6 +159,8 @@ watch(
           </span>
         </li>
       </ol>
+
+      <p v-if="resumo" class="resumo"><Icone nome="lampada" :tamanho="14" /> {{ resumo }}</p>
 
       <footer>
         <span>{{ estado.passos.length }} passos</span>
@@ -127,7 +178,6 @@ watch(
   border-radius: 4px;
   box-shadow: 0 0 0 1px #2f4256, 0 10px 30px rgba(0, 0, 0, 0.7);
   font-size: 0.82rem;
-  overflow: hidden;
 }
 .painel.rodando { box-shadow: 0 0 0 1px var(--destaque), 0 0 18px rgba(102, 192, 244, 0.35), 0 10px 30px rgba(0, 0, 0, 0.7); }
 
@@ -137,38 +187,44 @@ header {
   gap: 0.5rem;
   padding: 0.5rem 0.7rem;
   background: linear-gradient(90deg, #2a475e, #1b2838);
+  border-radius: 4px 4px 0 0;
 }
 .icone-topo { color: var(--destaque); }
 header strong { color: #fff; letter-spacing: 0.12em; font-size: 0.75rem; }
 .status { margin-left: auto; color: var(--texto-fraco); font-size: 0.68rem; letter-spacing: 0.08em; }
 .selo-api { font-size: 0.65rem; font-weight: 700; padding: 0.1rem 0.4rem; border-radius: 2px; background: var(--verde); color: #1b1b1b; }
+header :deep(.balao) { left: auto; right: 0; transform: none; }
 
 .led { width: 8px; height: 8px; border-radius: 50%; background: #5b6875; }
 .led.executando { background: var(--destaque); box-shadow: 0 0 8px var(--destaque); animation: pisca 0.8s infinite alternate; }
 .led.concluído { background: var(--verde); box-shadow: 0 0 6px var(--verde); }
 .led.erro { background: var(--vermelho); }
 
-.grafo { display: block; width: 100%; height: 130px; background: radial-gradient(circle at 50% 40%, rgba(102,192,244,0.08), transparent 70%); }
+.intro { margin: 0; padding: 0.5rem 0.7rem 0; color: var(--texto-fraco); font-size: 0.76rem; line-height: 1.4; }
+.intro b { color: var(--destaque); }
+
+.grafo { display: block; width: 100%; height: 140px; background: radial-gradient(circle at 50% 40%, rgba(102,192,244,0.08), transparent 70%); }
 .aresta { stroke: #2f3e4e; stroke-width: 2; transition: stroke 0.3s; }
 .aresta.fluxo { stroke-dasharray: 6 4; animation: fluxo 0.6s linear infinite; }
 .caixa { fill: #0e141b; stroke: #2f3e4e; stroke-width: 1.5; transition: stroke 0.3s; }
 .no text { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; transition: fill 0.3s; }
+.no text.papel { font-size: 8px; font-weight: 400; fill: #8f98a0; letter-spacing: 0.02em; }
 .aura { opacity: 0.55; animation: pulso 1s ease-in-out infinite alternate; }
 
-.pergunta {
+.pergunta, .agora {
   margin: 0;
   padding: 0.3rem 0.7rem;
-  color: var(--destaque);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: flex; align-items: center; gap: 0.4rem;
   border-top: 1px solid #0b1016;
-  border-bottom: 1px solid #0b1016;
   background: rgba(0, 0, 0, 0.25);
 }
+.pergunta { color: var(--destaque); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.agora { color: #e5eef5; font-size: 0.76rem; line-height: 1.35; border-bottom: 1px solid #0b1016; }
 
-.passos { list-style: none; margin: 0; padding: 0.4rem; max-height: 300px; overflow-y: auto; }
-.vazio { color: var(--texto-fraco); padding: 0.8rem 0.4rem; text-align: center; line-height: 1.4; }
+.passos { list-style: none; margin: 0; padding: 0.4rem; max-height: 320px; overflow-y: auto; }
+.vazio { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; color: var(--texto-fraco); padding: 1rem 0.6rem; text-align: center; line-height: 1.4; }
+.vazio .icone { opacity: 0.4; color: var(--destaque); }
+.vazio span { color: var(--texto); }
 .passo {
   display: flex;
   gap: 0.5rem;
@@ -179,15 +235,24 @@ header strong { color: #fff; letter-spacing: 0.12em; font-size: 0.75rem; }
 }
 .passo:hover { background: rgba(102, 192, 244, 0.06); }
 .passo.rodando { background: rgba(102, 192, 244, 0.08); }
-.sigla { display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid; border-radius: 3px; color: var(--texto-fraco); background: rgba(0, 0, 0, 0.3); }
+.sigla { display: grid; place-items: center; width: 22px; height: 22px; flex-shrink: 0; border: 1px solid; border-radius: 3px; color: var(--texto-fraco); background: rgba(0, 0, 0, 0.3); }
 .texto { flex: 1; min-width: 0; }
 .linha { display: flex; justify-content: space-between; gap: 0.5rem; }
-.titulo { color: #e5eef5; }
+.titulo { color: #e5eef5; display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
+.tipo { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.08em; padding: 0.05rem 0.3rem; border-radius: 2px; background: rgba(143, 152, 160, 0.18); color: var(--texto-fraco); }
+.tipo.roteamento { background: rgba(102, 192, 244, 0.15); color: var(--destaque); }
+.tipo.ferramenta { background: rgba(183, 124, 242, 0.18); color: var(--roxo); }
+.tipo.agente_fim, .tipo.resposta { background: rgba(164, 208, 7, 0.15); color: var(--verde); }
+.tipo.erro { background: rgba(240, 124, 124, 0.15); color: var(--vermelho); }
 .tempo { color: #5b6875; font-family: Consolas, monospace; font-size: 0.7rem; }
-.detalhe { color: var(--texto-fraco); font-size: 0.72rem; margin-top: 0.1rem; overflow-wrap: anywhere; }
+.explicacao { color: #b9c6d2; font-size: 0.74rem; margin-top: 0.15rem; line-height: 1.35; }
+.detalhe { color: var(--texto-fraco); font-size: 0.72rem; margin-top: 0.1rem; overflow-wrap: anywhere; font-family: Consolas, monospace; }
 .marca-passo { width: 14px; display: flex; justify-content: center; color: var(--verde); margin-top: 3px; }
 .erro .marca-passo, .erro .titulo { color: var(--vermelho); }
-.spinner { display: inline-block; width: 10px; height: 10px; border: 2px solid var(--destaque); border-right-color: transparent; border-radius: 50%; animation: gira 0.7s linear infinite; }
+.spinner { display: inline-block; flex-shrink: 0; width: 10px; height: 10px; border: 2px solid var(--destaque); border-right-color: transparent; border-radius: 50%; animation: gira 0.7s linear infinite; }
+
+.resumo { display: flex; gap: 0.45rem; align-items: flex-start; margin: 0; padding: 0.55rem 0.7rem; border-top: 1px solid #0b1016; background: rgba(164, 208, 7, 0.07); color: #d6e6b0; font-size: 0.78rem; line-height: 1.4; }
+.resumo .icone { color: var(--verde); margin-top: 2px; }
 
 footer { display: flex; gap: 1rem; padding: 0.4rem 0.7rem; border-top: 1px solid #0b1016; color: #5b6875; font-size: 0.7rem; }
 

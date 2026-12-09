@@ -1,12 +1,14 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import ChatAgentes from '@/componentes/ChatAgentes.vue'
+import ChatPainel from '@/componentes/ChatPainel.vue'
 import Icone from '@/componentes/Icone.vue'
+import InsightsLista from '@/componentes/InsightsLista.vue'
 import OrquestradorPainel from '@/componentes/OrquestradorPainel.vue'
 import { preverAvaliacao } from '@/servicos/api'
 import { PLATAFORMAS as INFO_PLATAFORMAS, iconeGenero } from '@/servicos/catalogo'
 import { GENEROS } from '@/servicos/dadosDemo'
+import { EXPLICA_FATOR, contextoPrevisao, insightsPrevisao, respostaDemoPrevisao, simularCenarios } from '@/servicos/insights'
 import { emReal, formatarCotacao, moeda } from '@/servicos/moeda'
 import { AGENTES, estado, executarTarefaDemo, reproduzirPassosDaApi } from '@/servicos/orquestrador'
 
@@ -25,6 +27,11 @@ const entrada = reactive({
 const resultado = ref(null)
 const modo = ref(null) // 'api' | 'demo'
 const aviso = ref('')
+const cenarios = ref([])
+const aguardandoApi = ref(false) // a API do Render pode levar ~50 s para acordar
+const carregandoCenarios = ref(false)
+const corpoUsado = ref(null) // o que foi enviado na última previsão (para insights e chat)
+const nomeUsado = ref('')
 
 // Preenchimento vindo da ficha de um jogo em "Explorar jogos" (?nome=&generos=&plataformas=&ano=&preco=)
 const route = useRoute()
@@ -83,15 +90,21 @@ function previsaoDemo(e) {
 
 async function prever() {
   resultado.value = null
+  cenarios.value = []
   aviso.value = ''
   const corpo = corpoDaRequisicao()
+  corpoUsado.value = corpo
+  nomeUsado.value = entrada.nome
   const titulo = `Prever avaliação: ${entrada.nome || 'jogo sem nome'}`
   try {
-    const r = await preverAvaliacao(corpo)
+    aguardandoApi.value = true
+    const r = await preverAvaliacao(corpo).finally(() => { aguardandoApi.value = false })
     modo.value = 'api'
     await reproduzirPassosDaApi(titulo, r.passos)
     resultado.value = r
+    await calcularCenarios(corpo, r, preverAvaliacao)
   } catch (erro) {
+    if (resultado.value) return
     modo.value = 'demo'
     aviso.value = `API indisponível (${erro.message}). Mostrando uma simulação.`
     const r = previsaoDemo(corpo)
@@ -105,8 +118,36 @@ async function prever() {
       [200, { tipo: 'agente_fim', agente: 'agente_supervisor', detalhe: 'Resultado enviado para a tela' }],
     ])
     resultado.value = r
+    await calcularCenarios(corpo, r, async (c) => previsaoDemo(c))
   }
 }
+
+// Testa variações do jogo no modelo para descobrir o que aumentaria (ou derrubaria) a chance.
+async function calcularCenarios(corpo, r, preditor) {
+  carregandoCenarios.value = true
+  try {
+    cenarios.value = await simularCenarios(corpo, r.probabilidade, preditor)
+  } finally {
+    carregandoCenarios.value = false
+  }
+}
+
+const CAMPOS = { idade_minima: 'idadeMinima' }
+function aplicarCenario(c) {
+  for (const [campo, valor] of Object.entries(c.mudanca)) entrada[CAMPOS[campo] ?? campo] = Array.isArray(valor) ? [...valor] : valor
+  prever()
+}
+
+const insights = computed(() => (resultado.value ? insightsPrevisao(resultado.value, cenarios.value) : []))
+const contexto = computed(() => (resultado.value && corpoUsado.value ? contextoPrevisao(nomeUsado.value, corpoUsado.value, resultado.value, cenarios.value) : ''))
+const respostaDemo = computed(() => (resultado.value ? respostaDemoPrevisao(resultado.value, cenarios.value) : null))
+const sugestoesChat = [
+  'O que eu mudo para aumentar a chance?',
+  'Por que o resultado deu isso?',
+  'O preço está bom?',
+  'Que jogos parecidos fizeram sucesso?',
+]
+const maiorDelta = () => Math.max(...cenarios.value.map((c) => Math.abs(c.delta)), 1)
 
 const pct = computed(() => (resultado.value ? Math.round(resultado.value.probabilidade * 100) : 0))
 const veredito = computed(() => {
@@ -121,6 +162,7 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
 
 <template>
   <section>
+    <nav class="trilha"><RouterLink to="/ferramentas"><Icone nome="maleta" :tamanho="13" /> Ferramentas</RouterLink> <Icone nome="seta-dir" :tamanho="12" /> Previsão de avaliação</nav>
     <h1 class="titulo">
       <Icone nome="grafico" :tamanho="26" /> Previsão de avaliação
       <span v-if="modo === 'demo'" class="selo-demo">DEMO</span>
@@ -129,7 +171,8 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
     <p class="sub">
       Descreva um jogo e o <b :style="{ color: oraculo.cor }">{{ oraculo.nome }}</b> usa o modelo de ML para estimar
       a <b>chance de ele ser bem avaliado</b> na Steam (80% ou mais de avaliações positivas).
-      Ao lado, o <b>orquestrador</b> mostra cada passo até o resultado.
+      Ao lado, o <b>orquestrador</b> mostra cada passo até o resultado. Depois, veja os <b>insights</b>:
+      o que ajudou, o que atrapalhou, simulações do tipo "e se...?" e um chat para perguntar sobre o resultado.
     </p>
     <p v-if="origem" class="origem">
       <Icone nome="info" :tamanho="14" /> Formulário preenchido a partir de <b>{{ origem }}</b>. Ajuste o que quiser e clique em Prever avaliação.
@@ -195,9 +238,9 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
           <input v-model="entrada.multiplayer" type="checkbox" /> Possui multiplayer
         </label>
 
-        <button class="btn btn-verde grande" :disabled="estado.rodando || !entrada.generos.length || !entrada.plataformas.length">
+        <button class="btn btn-verde grande" :disabled="estado.rodando || aguardandoApi || !entrada.generos.length || !entrada.plataformas.length">
           <Icone :nome="estado.rodando ? 'chip' : 'play'" :tamanho="16" />
-          {{ estado.rodando ? 'Calculando...' : 'Prever avaliação' }}
+          {{ estado.rodando || aguardandoApi ? 'Calculando...' : 'Prever avaliação' }}
         </button>
       </form>
 
@@ -207,7 +250,12 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
 
           <p v-if="aviso" class="aviso"><Icone nome="info" :tamanho="14" /> {{ aviso }}</p>
 
-          <div v-if="estado.rodando && !resultado" class="carregando">
+          <div v-if="aguardandoApi" class="carregando">
+            <div class="barra"><i /></div>
+            <p>Enviando o pedido para a API... Se ela estava dormindo (plano gratuito do Render), a primeira resposta pode levar até ~50 s.</p>
+          </div>
+
+          <div v-else-if="estado.rodando && !resultado" class="carregando">
             <div class="barra"><i /></div>
             <p>O {{ oraculo.nome }} está processando...</p>
           </div>
@@ -229,7 +277,7 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
             <div class="titulo-secao"><Icone nome="ordenar" :tamanho="14" /> O que mais pesou</div>
             <p class="explica">Pontos percentuais que cada característica soma ou tira, comparado a um jogo típico do dataset.</p>
             <ul class="fatores">
-              <li v-for="f in resultado.fatores" :key="f.nome">
+              <li v-for="f in resultado.fatores" :key="f.nome" :title="`${EXPLICA_FATOR[f.nome] ?? f.nome}: ${f.valor >= 0 ? 'soma' : 'tira'} ${Math.abs(f.valor).toFixed(1)} pontos percentuais`">
                 <span class="nome">{{ f.nome }}</span>
                 <div class="trilho">
                   <i
@@ -256,8 +304,42 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
       </div>
     </div>
 
-    <!-- Chat com os agentes: fica só nesta página -->
-    <ChatAgentes />
+    <!-- Insights e chat sobre o resultado -->
+    <div v-if="resultado" class="insights-area">
+      <div class="coluna">
+        <div class="cartao bloco">
+          <div class="titulo-secao"><Icone nome="lampada" :tamanho="14" /> Insights do resultado</div>
+          <InsightsLista :itens="insights" />
+        </div>
+
+        <div class="cartao bloco">
+          <div class="titulo-secao"><Icone nome="trocar" :tamanho="14" /> E se...? Simulações no modelo</div>
+          <p class="explica">Cada linha é o seu jogo com <b>uma</b> mudança, rodado de novo no modelo. Clique em <b>Aplicar</b> para usar a mudança no formulário.</p>
+          <div v-if="carregandoCenarios" class="carregando"><div class="barra"><i /></div><p>Testando variações...</p></div>
+          <ul v-else class="cenarios">
+            <li v-for="c in cenarios" :key="c.nome">
+              <Icone :nome="c.icone" :tamanho="15" class="icone-cenario" />
+              <span class="nome">{{ c.nome }}</span>
+              <div class="trilho">
+                <i :class="c.delta >= 0 ? 'pos' : 'neg'" :style="{ width: (Math.abs(c.delta) / maiorDelta()) * 50 + '%' }" />
+              </div>
+              <span class="num" :class="c.delta >= 0 ? 'pos' : 'neg'">{{ Math.round(c.probabilidade * 100) }}% <small>({{ c.delta >= 0 ? '+' : '' }}{{ c.delta.toFixed(1) }})</small></span>
+              <button type="button" class="aplicar" :disabled="estado.rodando" @click="aplicarCenario(c)">Aplicar</button>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <ChatPainel
+        titulo="Pergunte sobre o resultado"
+        descricao="Os agentes recebem o seu jogo, a previsão, os fatores e as simulações junto com a pergunta."
+        :boas-vindas="`Previsão pronta: ${pct}% de chance. Quer entender o porquê ou saber o que mudar? Pergunte!`"
+        :sugestoes="sugestoesChat"
+        :contexto="contexto"
+        :resposta-demo="respostaDemo"
+        altura="340px"
+      />
+    </div>
   </section>
 </template>
 
@@ -270,6 +352,20 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
 }
 .aviso { background: rgba(245, 166, 35, 0.1); border-left-color: var(--laranja); margin-bottom: 0.9rem; }
 .origem b { color: #fff; }
+.trilha { display: flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; color: var(--texto-fraco); margin-bottom: 0.5rem; }
+.trilha a { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--destaque); text-decoration: none; }
+.trilha a:hover { text-decoration: underline; }
+.sub i { color: var(--texto); }
+.insights-area { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; margin-top: 1.5rem; }
+.bloco { padding: 1.2rem; }
+.explica b { color: var(--texto); }
+.cenarios { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.cenarios li { display: grid; grid-template-columns: 18px minmax(0, 1.6fr) minmax(0, 1fr) 82px auto; align-items: center; gap: 0.55rem; font-size: 0.8rem; }
+.icone-cenario { color: var(--texto-fraco); }
+.cenarios .num small { font-size: 0.68rem; opacity: 0.8; }
+.aplicar { background: rgba(103, 193, 245, 0.1); color: var(--destaque); border: 1px solid rgba(103, 193, 245, 0.25); border-radius: 2px; padding: 0.2rem 0.5rem; font-size: 0.72rem; cursor: pointer; }
+.aplicar:hover:not(:disabled) { background: var(--destaque); color: #fff; }
+.aplicar:disabled { opacity: 0.4; cursor: not-allowed; }
 .coluna { display: flex; flex-direction: column; gap: 1.2rem; min-width: 0; }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
 .selo-api { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.1em; padding: 0.1rem 0.4rem; border-radius: 2px; background: var(--verde); color: #1b1b1b; }
@@ -320,7 +416,7 @@ label, .campo { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0
 
 @keyframes varre { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 
-@media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .layout, .insights-area { grid-template-columns: 1fr; } }
 .chip { display: inline-flex; align-items: center; gap: 0.3rem; }
 .rotulo-icone { display: inline-flex; align-items: center; gap: 0.3rem; }
 .conversao { display: block; margin-top: 0.25rem; font-size: 0.72rem; color: var(--texto-fraco); }
