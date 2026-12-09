@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AnalisePreco from '@/componentes/AnalisePreco.vue'
 import ChatPainel from '@/componentes/ChatPainel.vue'
@@ -10,7 +10,6 @@ import { preverAvaliacao } from '@/servicos/api'
 import { PLATAFORMAS as INFO_PLATAFORMAS } from '@/servicos/catalogo'
 import { GENEROS } from '@/servicos/dadosDemo'
 import { EXPLICA_FATOR, contextoPrevisao, insightsPrevisao, respostaDemoPrevisao, simularCenarios } from '@/servicos/insights'
-import { concluir } from '@/servicos/conquistas'
 import { emReal, formatarCotacao, moeda } from '@/servicos/moeda'
 import { analisarPreco, contextoPreco } from '@/servicos/precos'
 import { AGENTES, estado, executarTarefaDemo, reproduzirPassosDaApi } from '@/servicos/orquestrador'
@@ -53,13 +52,41 @@ if (route.query.generos) {
 const PLATAFORMAS = Object.entries(INFO_PLATAFORMAS).map(([id, p]) => ({ id, ...p }))
 
 // O modelo trabalha em dólar; com R$ selecionado o campo aceita reais e converte pela cotação.
-const precoCampo = computed({
-  get: () => (emReal() ? Math.round(entrada.preco * moeda.cotacao.usd_brl * 100) / 100 : entrada.preco),
-  set: (v) => {
-    const n = Number(v) || 0
-    entrada.preco = emReal() ? Math.round((n / moeda.cotacao.usd_brl) * 100) / 100 : n
-  },
-})
+// O campo guarda o texto digitado do jeito que está (aceita vírgula ou ponto) e só o reformata
+// ao sair dele ou quando a moeda muda, para não "pular" o valor enquanto a pessoa digita.
+const PRECO_MAX = { usd: 1000, brl: 6000 }
+const precoTexto = ref('')
+
+function formatarCampoPreco() {
+  const valor = emReal() ? entrada.preco * moeda.cotacao.usd_brl : entrada.preco
+  const texto = valor.toFixed(2)
+  precoTexto.value = emReal() ? texto.replace('.', ',') : texto
+}
+
+function lerPreco(texto) {
+  let t = String(texto).replace(/[^\d.,]/g, '')
+  // "1.234,56" (padrão BR): o ponto é separador de milhar; senão a vírgula vale como decimal.
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.')
+  const n = parseFloat(t)
+  return Number.isFinite(n) ? n : null
+}
+
+function digitarPreco(evento) {
+  precoTexto.value = evento.target.value
+  const n = lerPreco(evento.target.value)
+  if (n === null) return
+  const limitado = Math.min(n, emReal() ? PRECO_MAX.brl : PRECO_MAX.usd)
+  entrada.preco = emReal() ? limitado / moeda.cotacao.usd_brl : limitado
+}
+
+function sairDoPreco() {
+  if (lerPreco(precoTexto.value) === null) entrada.preco = 0
+  entrada.preco = Math.round(entrada.preco * 100) / 100
+  formatarCampoPreco()
+}
+
+formatarCampoPreco()
+watch(emReal, formatarCampoPreco)
 
 function alternar(lista, valor) {
   const i = lista.indexOf(valor)
@@ -129,7 +156,6 @@ async function prever() {
 
 // Testa variações do jogo no modelo para descobrir o que aumentaria (ou derrubaria) a chance.
 async function calcularCenarios(corpo, r, preditor) {
-  concluir('prever')
   carregandoCenarios.value = true
   analisarPreco(corpo).then((a) => { analisePreco.value = a }).catch(() => {})
   try {
@@ -142,6 +168,7 @@ async function calcularCenarios(corpo, r, preditor) {
 const CAMPOS = { idade_minima: 'idadeMinima' }
 function aplicarCenario(c) {
   for (const [campo, valor] of Object.entries(c.mudanca)) entrada[CAMPOS[campo] ?? campo] = Array.isArray(valor) ? [...valor] : valor
+  formatarCampoPreco() // um cenário pode mudar o preço (ex.: deixar gratuito)
   prever()
 }
 
@@ -227,7 +254,7 @@ const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
         <div class="linha">
           <label>
             <span class="rotulo-icone">Preço ({{ emReal() ? 'R$' : 'US$' }})</span>
-            <input v-model.number="precoCampo" type="number" min="0" :max="emReal() ? 6000 : 1000" step="0.01" />
+            <input :value="precoTexto" type="text" inputmode="decimal" :placeholder="emReal() ? '0,00' : '0.00'" @input="digitarPreco" @blur="sairDoPreco" />
             <small v-if="emReal()" class="conversao">= US$ {{ entrada.preco.toFixed(2) }} para o modelo · {{ formatarCotacao() }}</small>
           </label>
           <label><span class="rotulo-icone">Ano de lançamento</span>
