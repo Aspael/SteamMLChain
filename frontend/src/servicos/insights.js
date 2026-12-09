@@ -127,30 +127,6 @@ export function contextoPrevisao(nome, corpo, resultado, cenarios) {
   ].filter(Boolean).join('\n')
 }
 
-// Resposta local (modo DEMO) para perguntas sobre a previsão.
-export function respostaDemoPrevisao(resultado, cenarios) {
-  return (pergunta) => {
-    const q = pergunta.toLowerCase()
-    const melhores = cenarios.filter((c) => c.delta > 0.5).slice(0, 3)
-    if (/melhor|aument|subir|melhorar|mudar|dica|fazer/.test(q)) {
-      return melhores.length
-        ? `As mudanças que mais aumentam a chance são:\n${melhores.map((c) => `• ${c.nome}: ${pct(c.probabilidade)} (${pp(c.delta)})`).join('\n')}`
-        : 'Nenhuma das mudanças testadas aumentou a chance de forma relevante; a configuração atual já está equilibrada.'
-    }
-    if (/pre[çc]o|caro|barat|gr[aá]tis|gratuito/.test(q)) {
-      const f = resultado.fatores.find((x) => x.nome === 'Preço')
-      const cs = cenarios.filter((c) => 'preco' in c.mudanca)
-      return `O preço ${f.valor >= 0 ? 'ajuda' : 'atrapalha'}: ${pp(f.valor)} em relação a um jogo típico.`
-        + (cs.length ? `\n${cs.map((c) => `• ${c.nome}: ${pct(c.probabilidade)} (${pp(c.delta)})`).join('\n')}` : '')
-    }
-    if (/por ?qu|pesou|fator|motivo|explica/.test(q)) {
-      return `O que mais pesou, em pontos percentuais vs. um jogo típico:\n${resultado.fatores.slice(0, 4).map((f) => `• ${f.nome}: ${pp(f.valor)}`).join('\n')}`
-    }
-    return `A chance estimada é ${pct(resultado.probabilidade)}. O fator mais forte foi ${resultado.fatores[0].nome} (${pp(resultado.fatores[0].valor)}).`
-      + (melhores[0] ? ` A melhor mudança testada é "${melhores[0].nome}" (${pp(melhores[0].delta)}).` : '')
-  }
-}
-
 // ---------------- Comparação de dois jogos ----------------
 
 // Linhas da tabela: `melhor` diz quem vence ('a' | 'b' | null) com base em `valor`.
@@ -226,20 +202,3 @@ export function contextoComparacao(a, b, prevA, prevB) {
   ].join('\n')
 }
 
-export function respostaDemoComparacao(a, b, prevA, prevB) {
-  return (pergunta) => {
-    const q = pergunta.toLowerCase()
-    const [m, n] = a.avaliacao >= b.avaliacao ? [a, b] : [b, a]
-    if (/qual.*(melhor|escolh|compr|jog)|vale/.test(q)) {
-      return `Pelos números, ${m.nome} tem a melhor avaliação (${m.avaliacao}% contra ${n.avaliacao}%). Se preço pesa para você: ${a.nome} custa ${formatarPreco(a.preco)} e ${b.nome} custa ${formatarPreco(b.preco)}.`
-    }
-    if (/modelo|previs|esperad/.test(q) && prevA && prevB) {
-      return `${leituraModelo(a, prevA)}\n${leituraModelo(b, prevB)}`
-    }
-    if (/g[eê]nero|parecid|diferen/.test(q)) {
-      const comuns = a.generos.filter((g) => b.generos.includes(g))
-      return comuns.length ? `Os dois compartilham ${comuns.join(', ')}.` : 'Não compartilham nenhum gênero.'
-    }
-    return `${m.nome} lidera em avaliação (${m.avaliacao}%). ${a.nome} é de ${a.ano} e ${b.nome} de ${b.ano}.`
-  }
-}

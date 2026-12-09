@@ -8,11 +8,9 @@
 //   { "tipo": "agente_fim",    "agente": "agente_dados", "detalhe": "..." }
 //   { "tipo": "resposta",      "texto": "..." }
 //   { "tipo": "erro",          "detalhe": "..." }
-// Se a rota não existir ou a API estiver fora do ar, o front roda uma simulação (modo DEMO).
+// Se a API ou o modelo de IA estiverem fora do ar, o chat mostra o erro (não há resposta simulada).
 import { reactive } from 'vue'
 import { API_URL } from './api'
-import { JOGOS_DEMO } from './dadosDemo'
-import { eventosRecomendacao, jogoCitado, recomendarParecidos } from './recomendacao'
 
 export const AGENTES = {
   agente_supervisor: {
@@ -149,7 +147,10 @@ async function executarNaApi(pergunta) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ pergunta }),
   })
-  if (!resposta.ok || !resposta.body) throw new Error(`HTTP ${resposta.status}`)
+  if (!resposta.ok || !resposta.body) {
+    const corpo = await resposta.json().catch(() => ({}))
+    throw new Error(corpo.detail || `Erro ${resposta.status} na API`)
+  }
 
   estado.modo = 'api'
   const leitor = resposta.body.getReader()
@@ -187,79 +188,18 @@ export async function executarRoteiro(eventos) {
   return texto
 }
 
-function roteiroChat(pergunta) {
-  const p = pergunta.toLowerCase()
-  const querRecomendacao = /recomend|parecid|similar|gostei|curti|indica|sugere|sugest|o que (mais )?jogar/.test(p)
-  const querModelo = /prev|simul|estim|chance|bem avaliad|tende|sucesso|modelo/.test(p)
-  const querDados = (!querModelo && !querRecomendacao) || /compar|m[ée]dia|top|lista|quais/.test(p)
-
-  const ev = [
-    [250, { tipo: 'agente_inicio', agente: 'agente_supervisor', detalhe: 'Analisando a intenção da pergunta' }],
-  ]
-  if (querDados) {
-    ev.push(
-      [700, { tipo: 'roteamento', agente: 'agente_supervisor', destino: 'agente_dados', detalhe: 'Pergunta sobre o dataset' }],
-      [300, { tipo: 'agente_inicio', agente: 'agente_dados', detalhe: 'Consultando o dataset da release v1.0.0' }],
-      [800, { tipo: 'ferramenta', agente: 'agente_dados', ferramenta: 'buscar_jogos', detalhe: 'filtro aplicado · 128 jogos encontrados' }],
-      [700, { tipo: 'ferramenta', agente: 'agente_dados', ferramenta: 'estatisticas', detalhe: 'média, mediana e distribuição calculadas' }],
-      [400, { tipo: 'agente_fim', agente: 'agente_dados', detalhe: 'Resumo enviado ao supervisor' }],
-    )
-  }
-  if (querModelo) {
-    ev.push(
-      [600, { tipo: 'roteamento', agente: 'agente_supervisor', destino: 'agente_modelo', detalhe: 'Pedido de previsão' }],
-      [300, { tipo: 'agente_inicio', agente: 'agente_modelo', detalhe: 'Carregando o modelo campeão' }],
-      [700, { tipo: 'ferramenta', agente: 'agente_modelo', ferramenta: 'preparar_features', detalhe: 'gêneros, plataformas e preço normalizados' }],
-      [900, { tipo: 'ferramenta', agente: 'agente_modelo', ferramenta: 'prever_bem_avaliado', detalhe: 'inferência concluída' }],
-      [400, { tipo: 'agente_fim', agente: 'agente_modelo', detalhe: 'Previsão enviada ao supervisor' }],
-    )
-  }
-  let texto = `[DEMO] Resposta simulada para: "${pergunta}". A API está offline (ou sem chave do LLM); com ela no ar, a resposta real dos agentes aparece aqui.`
-  if (querRecomendacao) {
-    const base = jogoCitado(pergunta)
-    const recs = base
-      ? recomendarParecidos(base)
-      : [...JOGOS_DEMO].sort((a, b) => b.avaliacao - a.avaliacao).slice(0, 4).map((jogo) => ({ jogo, score: jogo.avaliacao / 100 }))
-    ev.push(...eventosRecomendacao(base, recs))
-    const lista = recs.map((r, i) => `${i + 1}. ${r.jogo.nome} (${Math.round(r.score * 100)}% de afinidade)`).join('\n')
-    texto = base
-      ? `[DEMO] Se você curtiu ${base.nome}, o Nexus recomenda:\n${lista}`
-      : `[DEMO] Não achei um jogo de referência na pergunta, então aqui vão os mais bem avaliados:\n${lista}\n\nDica: cite um jogo (ex.: "gostei de Hades") para recomendações parecidas.`
-  }
-  ev.push(
-    [600, { tipo: 'agente_fim', agente: 'agente_supervisor', detalhe: 'Consolidando a resposta' }],
-    [300, { tipo: 'resposta', texto }],
-  )
-  return ev
-}
-
 // opcoes.contexto: texto enviado junto com a pergunta (ex.: o resultado de uma previsão),
 // para o chat de insights poder perguntar sobre ele.
-// opcoes.respostaDemo(pergunta): resposta local usada quando a API estiver fora do ar.
 export async function executarPergunta(pergunta, opcoes = {}) {
-  const { contexto = '', respostaDemo = null } = opcoes
+  const { contexto = '' } = opcoes
   iniciar(pergunta)
   try {
-    try {
-      const completa = contexto
-        ? `${pergunta}\n\n[Contexto da tela, use para responder]\n${contexto}`
-        : pergunta
-      return await executarNaApi(completa)
-    } catch (erro) {
-      // Só cai para a simulação se nada chegou da API.
-      if (estado.modo === 'api') throw erro
-      estado.modo = 'demo'
-      if (respostaDemo) {
-        return await executarRoteiro([
-          [250, { tipo: 'agente_inicio', agente: 'agente_supervisor', detalhe: 'Lendo a pergunta e o resultado na tela' }],
-          [500, { tipo: 'ferramenta', agente: 'agente_supervisor', ferramenta: 'consolidar', detalhe: 'Respondendo com base no resultado (simulação local)' }],
-          [400, { tipo: 'agente_fim', agente: 'agente_supervisor', detalhe: 'Resposta pronta' }],
-          [200, { tipo: 'resposta', texto: `[DEMO] ${respostaDemo(pergunta)}` }],
-        ])
-      }
-      return await executarRoteiro(roteiroChat(pergunta))
-    }
+    const completa = contexto
+      ? `${pergunta}\n\n[Contexto da tela, use para responder]\n${contexto}`
+      : pergunta
+    return await executarNaApi(completa)
   } catch (erro) {
+    if (erro instanceof TypeError) erro = new Error('não foi possível conectar à API')
     registrar({ tipo: 'erro', detalhe: erro.message })
     throw erro
   } finally {

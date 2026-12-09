@@ -22,20 +22,3 @@ export function recomendarParecidos(base, quantidade = 4) {
     .slice(0, quantidade)
 }
 
-// Acha um jogo citado no texto (ex.: "gostei de Hades").
-export function jogoCitado(texto) {
-  const t = texto.toLowerCase()
-  return [...JOGOS_DEMO]
-    .sort((a, b) => b.nome.length - a.nome.length)
-    .find((j) => t.includes(j.nome.toLowerCase().split(':')[0]))
-}
-
-export function eventosRecomendacao(base, recomendados) {
-  return [
-    [600, { tipo: 'roteamento', agente: 'agente_supervisor', destino: 'agente_recomendacao', detalhe: 'Pedido de recomendação' }],
-    [300, { tipo: 'agente_inicio', agente: 'agente_recomendacao', detalhe: base ? `Jogo de referência: ${base.nome}` : 'Sem jogo de referência, usando os mais bem avaliados' }],
-    [700, { tipo: 'ferramenta', agente: 'agente_recomendacao', ferramenta: 'perfil_do_jogador', detalhe: base ? `gêneros: ${base.generos.join(', ')}` : 'perfil genérico' }],
-    [800, { tipo: 'ferramenta', agente: 'agente_recomendacao', ferramenta: 'buscar_similares', detalhe: `${recomendados.length} jogos ranqueados por similaridade` }],
-    [400, { tipo: 'agente_fim', agente: 'agente_recomendacao', detalhe: 'Recomendações enviadas ao supervisor' }],
-  ]
-}

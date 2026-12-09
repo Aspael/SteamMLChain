@@ -10,7 +10,6 @@ const props = defineProps({
   boasVindas: { type: String, default: 'Oi! Eu sou o Atlas. Me pergunte qualquer coisa sobre os jogos e eu chamo o agente certo.' },
   sugestoes: { type: Array, default: () => [] },
   contexto: { type: String, default: '' },
-  respostaDemo: { type: Function, default: null },
   altura: { type: String, default: '380px' },
 })
 
@@ -35,11 +34,10 @@ async function enviar(pergunta = texto.value) {
   mensagens.value.push({ autor: 'usuario', texto: pergunta })
   rolar()
   try {
-    const resposta = await executarPergunta(pergunta, { contexto: props.contexto, respostaDemo: props.respostaDemo })
+    const resposta = await executarPergunta(pergunta, { contexto: props.contexto })
     mensagens.value.push({
       autor: 'agente_supervisor',
       texto: resposta || '(sem resposta)',
-      demo: estado.modo === 'demo',
       participantes: estado.visitados.filter((a) => a !== 'agente_supervisor'),
     })
   } catch (erro) {
@@ -59,7 +57,6 @@ async function enviar(pergunta = texto.value) {
         <div class="autor" :style="{ color: AGENTES[m.autor]?.cor }">
           
           {{ m.autor === 'usuario' ? 'Você' : AGENTES[m.autor].nome }}
-          <span v-if="m.demo" class="selo-demo">DEMO</span>
         </div>
         <p>{{ m.texto }}</p>
         <div v-if="m.participantes?.length" class="ajuda">

@@ -75,7 +75,6 @@ const comoFunciona = [
           <InfoBotao titulo="Sobre as previsões" lado="cima">
             <p>As chances e análises são <b>estimativas estatísticas</b> feitas a partir de jogos que já existem, não uma garantia.</p>
             <p>Qualidade, marketing e o momento do lançamento também pesam e não aparecem nos dados.</p>
-            <p>Se a API estiver fora do ar, as telas mostram uma simulação marcada como <b>DEMO</b>.</p>
           </InfoBotao>
         </div>
       </div>

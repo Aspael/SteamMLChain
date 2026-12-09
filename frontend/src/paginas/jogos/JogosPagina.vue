@@ -157,7 +157,6 @@ const ds = computed(() => sobre.value?.dataset)
       <div>
         <h1>
           Explorar jogos
-          <span v-if="modo === 'demo'" class="selo-demo" title="API fora do ar: mostrando 12 jogos de exemplo">DEMO</span>
           <InfoBotao v-if="modo !== 'carregando'" titulo="De onde vêm esses dados?">
             <template v-if="modo === 'api'">
               <p>
@@ -355,7 +354,6 @@ const ds = computed(() => sobre.value?.dataset)
 .intro h1 { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 .intro > div > p { color: var(--texto-fraco); max-width: 640px; line-height: 1.5; margin: 0.5rem 0 0; }
 .intro > div > p b { color: var(--texto); font-weight: 600; }
-.selo-api { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.1em; padding: 0.1rem 0.4rem; border-radius: 2px; background: var(--verde); color: #1b1b1b; }
 .passos-uso { list-style: none; display: flex; gap: 0.5rem; margin: 0; padding: 0; flex-wrap: wrap; }
 .passos-uso li {
   display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; padding: 0.45rem 0.7rem;
