@@ -98,7 +98,7 @@ src/steam_agent/
 ```bash
 # API
 pip install -e ".[dev]"
-cp .env.example .env              # preencha ANTHROPIC_API_KEY
+cp .env.example .env              # preencha LLM_API_KEY
 uvicorn steam_agent.api.main:app --reload        # http://localhost:8000/docs
 pytest                                           # testes (dataset e LLM falsos, não baixa nada)
 
@@ -117,7 +117,7 @@ npm run dev                       # http://localhost:5173
 | Frontend (Vue + Vite) | Vercel | `frontend/vercel.json`, Root Directory = `frontend` |
 
 **Render:** New → Blueprint → selecione o repositório. Preencha no painel:
-- `ANTHROPIC_API_KEY`
+- `LLM_API_KEY` (chave da API MonkeyBird)
 - `CORS_ORIGINS` com a URL da Vercel (ex.: `https://seu-app.vercel.app`)
 - `CORS_ORIGIN_REGEX` (opcional), para liberar as URLs de preview
 

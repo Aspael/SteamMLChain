@@ -15,7 +15,12 @@ def _lista(valor: str) -> list[str]:
 
 @dataclass(frozen=True)
 class Settings:
-    llm_model: str = field(default_factory=lambda: os.getenv("LLM_MODEL", "anthropic:claude-sonnet-5-5"))
+    llm_model: str = field(default_factory=lambda: os.getenv("LLM_MODEL", "openai:monkeybird-kimi-k3.1-pro"))
+    # Endereço de uma API compatível com a da OpenAI (ex.: https://api.monkeybird.si/v1).
+    # Vazio = usa o endereço padrão do provedor.
+    llm_base_url: str | None = field(default_factory=lambda: os.getenv("LLM_BASE_URL") or None)
+    # Chave dessa API. Vazio = o provedor procura a própria variável (OPENAI_API_KEY, ANTHROPIC_API_KEY).
+    llm_api_key: str | None = field(default_factory=lambda: os.getenv("LLM_API_KEY") or None)
     # Opcional: alguns modelos (ex.: claude-sonnet-5-5) não aceitam temperature; vazio = não envia.
     llm_temperature: float | None = field(
         default_factory=lambda: float(os.environ["LLM_TEMPERATURE"]) if os.getenv("LLM_TEMPERATURE") else None
@@ -44,6 +49,8 @@ class Settings:
 
     def llm_configurado(self) -> bool:
         """Confere se a chave do provedor do LLM existe (só sabemos checar a da Anthropic e da OpenAI)."""
+        if self.llm_api_key:
+            return True
         chaves = {"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY"}
         chave = chaves.get(self.llm_provedor)
         return bool(os.getenv(chave)) if chave else True
