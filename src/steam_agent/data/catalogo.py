@@ -144,3 +144,70 @@ def parecidos(rec: Recursos, base: pd.Series, limite: int = 4) -> list[dict]:
             "motivo": [g for g in jogo["generos"] if g in generos_base],
         })
     return resultado
+
+
+# ---------------- Métricas para os agentes ----------------
+
+def _pct(serie: pd.Series) -> float:
+    return round(float(serie.mean()) * 100, 1) if len(serie) else 0.0
+
+
+def metricas_grupo(df: pd.DataFrame) -> dict:
+    """Métricas de um grupo de jogos (usadas pelo Scout e pelo Nexus)."""
+    if df.empty:
+        return {"total": 0}
+    nota = df["positive_ratio"] * 100
+    pagos = df.loc[df["price"] > 0, "price"]
+    return {
+        "total": int(len(df)),
+        "avaliacao_media": round(float(nota.mean()), 1),
+        "avaliacao_mediana": round(float(nota.median()), 1),
+        "pct_bem_avaliados": _pct(df["positive_ratio"] >= 0.8),
+        "preco_medio_pagos": round(float(pagos.mean()), 2) if len(pagos) else 0.0,
+        "preco_mediano_pagos": round(float(pagos.median()), 2) if len(pagos) else 0.0,
+        "faixa_comum_preco": [round(float(pagos.quantile(0.25)), 2), round(float(pagos.quantile(0.75)), 2)] if len(pagos) else [0.0, 0.0],
+        "pct_gratuitos": _pct(df["price"] == 0),
+        "pct_multiplataforma": _pct(df["n_plataformas"] > 1),
+        "ano_min": int(df["release_year"].min()),
+        "ano_max": int(df["release_year"].max()),
+        "ano_mediano": int(df["release_year"].median()),
+    }
+
+
+def analisar_recomendacoes(base: pd.Series, itens: list[dict]) -> dict:
+    """Métricas das recomendações comparadas ao jogo de referência (usadas pelo Nexus)."""
+    referencia = jogo_para_dict(base)
+    jogos = [i["jogo"] for i in itens]
+    if not jogos:
+        return {"referencia": referencia, "recomendacoes": [], "metricas": {}}
+    notas = [j["avaliacao"] for j in jogos]
+    precos = [j["preco"] for j in jogos]
+    pagos = [j for j in jogos if j["preco"] > 0]
+    custo_beneficio = max(pagos, key=lambda j: j["avaliacao"] / j["preco"]) if pagos else max(jogos, key=lambda j: j["avaliacao"])
+    media_nota = sum(notas) / len(notas)
+    media_preco = sum(precos) / len(precos)
+    return {
+        "referencia": referencia,
+        "recomendacoes": [
+            {
+                "nome": i["jogo"]["nome"],
+                "avaliacao": i["jogo"]["avaliacao"],
+                "preco": i["jogo"]["preco"],
+                "ano": i["jogo"]["ano"],
+                "similaridade_pct": round(i["score"] * 100),
+                "generos_em_comum": i["motivo"],
+            }
+            for i in itens
+        ],
+        "metricas": {
+            "similaridade_media_pct": round(sum(i["score"] for i in itens) / len(itens) * 100),
+            "avaliacao_media_recomendados": round(media_nota, 1),
+            "diferenca_avaliacao_vs_referencia": round(media_nota - referencia["avaliacao"], 1),
+            "preco_medio_recomendados": round(media_preco, 2),
+            "diferenca_preco_vs_referencia": round(media_preco - referencia["preco"], 2),
+            "pct_bem_avaliados": round(sum(n >= 80 for n in notas) / len(notas) * 100),
+            "mais_parecido": jogos[0]["nome"],
+            "mais_bem_avaliado": max(jogos, key=lambda j: j["avaliacao"])["nome"],
+            "melhor_custo_beneficio": custo_beneficio["nome"],
+        },
+    }

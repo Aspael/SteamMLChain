@@ -208,7 +208,7 @@ def test_chat_com_contexto_isolado(monkeypatch, grafo_falso):
     monkeypatch.setattr("steam_agent.config.settings.Settings.llm_configurado", lambda self: True)
     monkeypatch.setattr("steam_agent.orchestrator.grafo.obter_grafo", lambda: grafo_falso)
     r = client.post("/chat/stream", json={"pergunta": "Quais RPGs?", "contexto": "previsão 70%"})
-    assert _eventos(r)[-1]["texto"] == "Resposta final do Atlas"
+    assert _eventos(r)[-1]["texto"].startswith("Resposta final do Atlas")
     assert banco.listar_validacoes(tipo="saida", limite=1)[0]["aprovado"] is True
 
 

@@ -14,7 +14,7 @@ from steam_agent.orchestrator.eventos import definir_emissor, emitir, resetar_em
 from steam_agent.prompts import isolamento, validacao
 
 log = logging.getLogger(__name__)
-_PROMPTS = [prompts.SUPERVISOR, prompts.DADOS, prompts.MODELO, prompts.RECOMENDACAO]
+_PROMPTS = prompts.TODOS
 
 
 def criar_llm() -> BaseChatModel:
@@ -53,7 +53,7 @@ def executar_pergunta(
     token_sessao = isolamento.abrir_sessao(ip)
     sessao = isolamento.sessao_atual()
     try:
-        emitir("agente_inicio", agente=SUPERVISOR, detalhe="Analisando a pergunta")
+        emitir("agente_inicio", agente=SUPERVISOR, detalhe="Planejando quem da equipe vai trabalhar")
         entrada = validacao.validar_entrada(pergunta, contexto)
         validacao.registrar(entrada, sessao)
         if not entrada.aprovado:

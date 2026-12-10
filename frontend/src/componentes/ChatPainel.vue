@@ -3,6 +3,9 @@
 // Com `contexto`, cada pergunta vai junto com o resultado da tela (chat de insights).
 import { computed, nextTick, ref, watch } from 'vue'
 import { AGENTES, estado, executarPergunta } from '@/servicos/orquestrador'
+import { formatarResposta } from '@/servicos/texto'
+import MetricasCartoes from './MetricasCartoes.vue'
+import PlanoEquipe from './PlanoEquipe.vue'
 
 const props = defineProps({
   titulo: { type: String, default: 'Converse com os agentes' },
@@ -42,7 +45,9 @@ async function enviar(pergunta = texto.value) {
     mensagens.value.push({
       autor: 'agente_supervisor',
       texto: resposta || '(sem resposta)',
-      participantes: estado.visitados.filter((a) => a !== 'agente_supervisor'),
+      // Métricas calculadas nesta resposta ficam em destaque, acima do texto.
+      metricas: estado.metricas.map((m) => ({ ...m, itens: [...m.itens] })),
+      formatado: true,
     })
   } catch (erro) {
     mensagens.value.push({ autor: 'agente_supervisor', texto: `Falha ao falar com os agentes: ${erro.message}`, erro: true })
@@ -62,17 +67,22 @@ async function enviar(pergunta = texto.value) {
           
           {{ m.autor === 'usuario' ? 'Você' : AGENTES[m.autor].nome }}
         </div>
-        <p>{{ m.texto }}</p>
-        <div v-if="m.participantes?.length" class="ajuda">
-          com ajuda de
-          <b v-for="p in m.participantes" :key="p" :style="{ color: AGENTES[p].cor }">{{ AGENTES[p].nome }}</b>
+        <div v-if="m.metricas?.length" class="bloco-metricas">
+          <div class="rotulo-metricas">Métricas e dados</div>
+          <MetricasCartoes :grupos="m.metricas" compacto />
         </div>
+        <!-- formatarResposta escapa todo o HTML antes de aplicar o negrito/listas -->
+        <div v-if="m.formatado" class="md" v-html="formatarResposta(m.texto)" />
+        <p v-else>{{ m.texto }}</p>
       </div>
       <div v-if="estado.rodando && mensagens[mensagens.length - 1]?.autor === 'usuario'" class="msg bot digitando">
         <div class="digitando-topo">
           <span class="pontos"><i /><i /><i /></span>
           {{ estado.agenteAtivo ? `${AGENTES[estado.agenteAtivo].nome} está trabalhando...` : 'Atlas está pensando...' }}
         </div>
+        <PlanoEquipe v-if="estado.plano" class="plano-vivo" :plano="estado.plano" :visitados="estado.visitados"
+                     :ativo="estado.agenteAtivo" :rodando="estado.rodando" />
+        <MetricasCartoes v-if="estado.metricas.length" class="metricas-vivo" :grupos="estado.metricas" compacto />
         <ol v-if="passosRecentes.length" class="ao-vivo">
           <li v-for="p in passosRecentes" :key="p.id" :class="p.status">
             <span class="marca"><span v-if="p.status === 'rodando'" class="giro" /><template v-else>✓</template></span>
@@ -105,7 +115,19 @@ async function enviar(pergunta = texto.value) {
 .autor { font-size: 0.7rem; font-weight: 600; margin-bottom: 0.15rem; display: flex; gap: 0.35rem; align-items: center; }
 .eu .autor { color: var(--verde); justify-content: flex-end; }
 .msg p { margin: 0; line-height: 1.45; white-space: pre-wrap; }
-.ajuda { margin-top: 0.3rem; font-size: 0.7rem; color: var(--texto-fraco); display: flex; gap: 0.3rem; }
+.bot:not(.digitando):has(.bloco-metricas) { max-width: 96%; }
+.bloco-metricas { margin: 0.2rem 0 0.6rem; }
+.rotulo-metricas { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--destaque); margin-bottom: 0.35rem; font-weight: 600; }
+.md { line-height: 1.5; }
+.md :deep(p) { margin: 0 0 0.45rem; }
+.md :deep(p:last-child) { margin-bottom: 0; }
+.md :deep(strong) { color: #fff; }
+.md :deep(ul), .md :deep(ol) { margin: 0.1rem 0 0.5rem; padding-left: 1.2rem; }
+.md :deep(li) { margin-bottom: 0.15rem; }
+.md :deep(h4) { margin: 0.6rem 0 0.3rem; font-size: 0.8rem; color: var(--destaque); }
+.md :deep(hr) { border: 0; border-top: 1px solid rgba(255, 255, 255, 0.1); margin: 0.6rem 0; }
+.md :deep(code) { background: rgba(0, 0, 0, 0.3); padding: 0 0.25rem; border-radius: 2px; font-size: 0.8em; }
+.plano-vivo, .metricas-vivo { margin-top: 0.55rem; font-style: normal; }
 .digitando { color: var(--texto-fraco); font-size: 0.78rem; background: rgba(102, 192, 244, 0.06); border: 1px dashed rgba(102, 192, 244, 0.3); min-width: 60%; }
 .digitando-topo { display: flex; align-items: center; font-style: italic; }
 .ao-vivo { list-style: none; margin: 0.45rem 0 0; padding: 0.4rem 0 0; border-top: 1px solid rgba(102, 192, 244, 0.15); display: flex; flex-direction: column; gap: 0.25rem; }

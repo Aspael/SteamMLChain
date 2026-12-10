@@ -131,7 +131,7 @@ def testar_entrada(corpo: TextoParaValidar) -> dict:
 @router.post("/validar/saida")
 def testar_saida(corpo: TextoParaValidar) -> dict:
     """Testa uma resposta no validador de saída (não grava no registro)."""
-    prompts_sistema = [prompts.SUPERVISOR, prompts.DADOS, prompts.MODELO, prompts.RECOMENDACAO]
+    prompts_sistema = prompts.TODOS
     return validacao.validar_saida(corpo.texto, prompts_sistema, prompts.CANARIO).model_dump()
 
 
