@@ -1,5 +1,4 @@
 <script setup>
-import Carrossel from '@/componentes/Carrossel.vue'
 import InfoBotao from '@/componentes/InfoBotao.vue'
 import { JOGOS_DEMO, urlImagem } from '@/servicos/dadosDemo'
 
@@ -12,33 +11,6 @@ const poderes = [
   { titulo: 'Preço certo', texto: 'Compare seu preço com os lançamentos recentes do seu gênero.' },
   { titulo: 'Chance de agradar', texto: 'Veja a probabilidade de ter 80%+ de avaliações positivas.' },
   { titulo: 'O que ajustar', texto: 'Descubra o que mais ajuda e o que mais atrapalha o seu jogo.' },
-]
-
-const comoFunciona = [
-  {
-    lottie: () => import('@/assets/como-funciona/lottie/dados.json'),
-    rotulo: 'Fase 1 · Os dados',
-    titulo: 'Jogos que já foram lançados',
-    texto: 'A base são dezenas de milhares de jogos já publicados na Steam: gênero, preço, plataformas, ano de lançamento, conquistas e a porcentagem de avaliações positivas que cada um recebeu dos jogadores.',
-  },
-  {
-    lottie: () => import('@/assets/como-funciona/lottie/modelo.json'),
-    rotulo: 'Fase 2 · O modelo de ML',
-    titulo: 'Aprendendo com quem lançou antes',
-    texto: 'Um Random Forest (centenas de árvores de decisão) estudou esses jogos e aprendeu quais combinações costumam terminar bem avaliadas. Você descreve o seu jogo e ele compara com tudo o que já aconteceu.',
-  },
-  {
-    lottie: () => import('@/assets/como-funciona/lottie/insights.json'),
-    rotulo: 'Fase 3 · Preço e insights',
-    titulo: 'Seu preço faz sentido?',
-    texto: 'Seu preço é comparado com os lançamentos mais recentes do mesmo gênero: se está abaixo, dentro ou acima do que o mercado cobra hoje, e como foram avaliados os jogos com preço parecido. Tudo explicado em linguagem simples.',
-  },
-  {
-    lottie: () => import('@/assets/como-funciona/lottie/agentes.json'),
-    rotulo: 'Fase 4 · Os agentes de IA',
-    titulo: 'Tire dúvidas como numa conversa',
-    texto: 'Uma equipe de agentes de IA consulta os dados, roda o modelo e recomenda jogos parecidos. Pergunte "meu preço está alto?" ou "o que mudo para ir melhor?" e veja cada passo que eles deram até a resposta.',
-  },
 ]
 </script>
 
@@ -80,8 +52,6 @@ const comoFunciona = [
       </div>
     </header>
 
-    <h2 class="secao">Como funciona</h2>
-    <Carrossel :slides="comoFunciona" :intervalo="7000" />
   </section>
 </template>
 
@@ -124,7 +94,6 @@ const comoFunciona = [
 .start { box-shadow: 0 0 18px rgba(117, 176, 34, 0.55); animation: chama 2s ease-in-out infinite; }
 @keyframes chama { 50% { box-shadow: 0 0 28px rgba(164, 208, 7, 0.8); } }
 
-.secao { font-size: 1.4rem; margin-top: 1.2rem; padding-left: 0.8rem; border-left: 3px solid var(--destaque); scroll-margin-top: 90px; }
 
 @media (max-width: 760px) {
   .poderes { grid-template-columns: 1fr; }
