@@ -1,107 +1,72 @@
 <script setup>
-// Dois indicadores no topo: a API (globo) e o modelo de IA dos agentes (chip).
-// Verde = conectado, vermelho = sem conexão. Clicar testa de novo e mostra o resultado.
-import { computed, onMounted, reactive, ref } from 'vue'
-import { statusLlm, verificarSaude } from '@/servicos/api'
+// Indicadores de conexão (dentro de Configurações): a API (globo) e o modelo de IA dos agentes (chip).
+// Verde = conectado, vermelho = sem conexão, cinza = testando. Clicar testa de novo.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Icone from '@/componentes/Icone.vue'
+import { conexao, testarApi, testarIa } from '@/servicos/conexao'
 
-const api = reactive({ status: 'verificando', ms: null })
-const ia = reactive({ status: 'verificando', ms: null, modelo: '', detalhe: '' })
-const balao = ref(null) // 'api' | 'ia' | null
+const { t } = useI18n()
 
-async function testarApi() {
-  api.status = 'verificando'
-  const inicio = performance.now()
-  try {
-    await verificarSaude()
-    api.status = 'online'
-  } catch {
-    api.status = 'offline'
-  }
-  api.ms = Math.round(performance.now() - inicio)
-}
-
-async function testarIa(forcar = false) {
-  ia.status = 'verificando'
-  try {
-    const r = await statusLlm(forcar)
-    ia.modelo = (r.modelo || '').replace(/^[a-z]+:/, '')
-    ia.ms = r.ms ?? null
-    ia.detalhe = r.detalhe || ''
-    ia.status = r.conectado ? 'online' : 'offline'
-  } catch (erro) {
-    ia.detalhe = erro.message
-    ia.status = 'offline'
-  }
-}
-
-async function testar(qual) {
-  if ((qual === 'api' ? api : ia).status === 'verificando') return
-  await (qual === 'api' ? testarApi() : testarIa(true))
-  balao.value = qual
-  setTimeout(() => { if (balao.value === qual) balao.value = null }, 4000)
-}
-
-const textoApi = computed(() => ({
-  verificando: 'Testando conexão com a API...',
-  online: `API conectada (${api.ms} ms)`,
-  offline: 'API sem conexão',
-}[api.status]))
-
-const textoIa = computed(() => ({
-  verificando: 'Testando o modelo de IA...',
-  online: `Modelo de IA conectado${ia.modelo ? ` (${ia.modelo})` : ''}`,
-  offline: `Modelo de IA sem conexão${ia.detalhe ? `: ${ia.detalhe}` : ''}`,
-}[ia.status]))
-
-onMounted(async () => {
-  await testarApi()
-  if (api.status === 'online') testarIa()
-  else ia.status = 'offline'
+const textoApi = computed(() => {
+  const { status, ms } = conexao.api
+  if (status === 'online') return t('conexao.apiOnline', { ms })
+  return t(status === 'offline' ? 'conexao.apiOffline' : 'conexao.apiVerificando')
 })
+
+const textoIa = computed(() => {
+  const { status, modelo, detalhe } = conexao.ia
+  if (status === 'online') return modelo ? t('conexao.iaOnlineModelo', { modelo }) : t('conexao.iaOnline')
+  if (status === 'offline') return detalhe ? t('conexao.iaOfflineDetalhe', { detalhe }) : t('conexao.iaOffline')
+  return t('conexao.iaVerificando')
+})
+
+const itens = computed(() => [
+  { id: 'api', icone: 'globo', nome: t('conexao.api'), status: conexao.api.status, texto: textoApi.value, testar: () => testarApi() },
+  { id: 'ia', icone: 'chip', nome: t('conexao.ia'), status: conexao.ia.status, texto: textoIa.value, testar: () => testarIa(true) },
+])
 </script>
 
 <template>
-  <span class="status">
-    <button
-      type="button" class="indicador" :class="api.status" :title="`${textoApi}. Clique para testar de novo.`"
-      :aria-label="textoApi" @click="testar('api')"
-    >
-      <Icone nome="globo" :tamanho="20" />
-      <i class="ponto" />
-    </button>
-    <button
-      type="button" class="indicador" :class="ia.status" :title="`${textoIa}. Clique para testar de novo.`"
-      :aria-label="textoIa" @click="testar('ia')"
-    >
-      <Icone nome="chip" :tamanho="20" />
-      <i class="ponto" />
-    </button>
-    <Transition name="aviso">
-      <span v-if="balao" class="balao" :class="balao === 'api' ? api.status : ia.status">
-        {{ balao === 'api' ? textoApi : textoIa }}
-      </span>
-    </Transition>
-  </span>
+  <ul class="conexoes">
+    <li v-for="c in itens" :key="c.id">
+      <button
+        type="button" class="linha" :class="c.status" :disabled="c.status === 'verificando'"
+        :title="t('conexao.testarDeNovo', { texto: c.texto })" @click="c.testar"
+      >
+        <span class="indicador"><Icone :nome="c.icone" :tamanho="20" /><i class="ponto" /></span>
+        <span class="textos">
+          <strong>{{ c.nome }}</strong>
+          <small>{{ c.texto }}</small>
+        </span>
+        <span class="testar">{{ t('conexao.testar') }}</span>
+      </button>
+    </li>
+  </ul>
 </template>
 
 <style scoped>
-.status { position: relative; display: inline-flex; gap: 0.3rem; }
-.indicador {
-  position: relative; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; cursor: pointer;
-  background: rgba(255, 255, 255, 0.05); border: 1px solid transparent; transition: background 0.15s, border-color 0.15s;
+.conexoes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.linha {
+  display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.6rem 0.75rem; cursor: pointer; text-align: left;
+  color: var(--texto); background: rgba(0, 0, 0, 0.25); border: 1px solid var(--borda); border-radius: 4px; transition: border-color 0.15s, background 0.15s;
 }
-.indicador:hover { background: rgba(255, 255, 255, 0.1); border-color: currentColor; }
-.ponto { position: absolute; right: 6px; bottom: 6px; width: 9px; height: 9px; border-radius: 50%; background: currentColor; box-shadow: 0 0 6px currentColor; border: 2px solid var(--fundo-topo); }
+.linha:hover:not(:disabled) { border-color: currentColor; background: rgba(255, 255, 255, 0.04); }
+.linha:disabled { cursor: default; }
+.indicador {
+  position: relative; display: grid; place-items: center; width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
+}
+.ponto { position: absolute; right: 5px; bottom: 5px; width: 9px; height: 9px; border-radius: 50%; background: currentColor; box-shadow: 0 0 6px currentColor; border: 2px solid #172331; }
 .online { color: var(--verde); }
 .offline { color: var(--vermelho); }
 .verificando { color: var(--texto-fraco); }
-.indicador.verificando .icone { animation: gira 1.2s linear infinite; }
+.verificando .icone { animation: gira 1.2s linear infinite; }
+.textos { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; flex: 1; }
+.textos strong { color: #fff; font-weight: 600; font-size: 0.88rem; }
+.textos small { color: currentColor; font-size: 0.76rem; line-height: 1.35; overflow-wrap: anywhere; }
+.testar { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--texto-fraco); }
+.linha:hover:not(:disabled) .testar { color: currentColor; }
+.verificando .testar { visibility: hidden; }
 @keyframes gira { to { transform: rotate(360deg); } }
-.balao {
-  position: absolute; top: calc(100% + 10px); right: 0; max-width: 340px; padding: 0.45rem 0.7rem; border-radius: 8px;
-  font-size: 0.78rem; line-height: 1.4; background: #1e2a38; border: 1px solid currentColor; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
-}
-.aviso-enter-active, .aviso-leave-active { transition: opacity 0.2s; }
-.aviso-enter-from, .aviso-leave-to { opacity: 0; }
 </style>

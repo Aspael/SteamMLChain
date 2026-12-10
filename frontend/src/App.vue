@@ -1,6 +1,8 @@
 <script setup>
-import StatusApi from '@/componentes/StatusApi.vue'
-import MoedaInfo from '@/componentes/MoedaInfo.vue'
+import { useI18n } from 'vue-i18n'
+import ConfiguracoesBotao from '@/componentes/ConfiguracoesBotao.vue'
+
+const { t } = useI18n()
 </script>
 
 <template>
@@ -10,12 +12,11 @@ import MoedaInfo from '@/componentes/MoedaInfo.vue'
         STEAM<b>AGENT</b>
       </RouterLink>
       <nav>
-        <RouterLink to="/inicio">Início</RouterLink>
-        <RouterLink to="/jogos">Explorar jogos</RouterLink>
-        <RouterLink to="/ferramentas">Ferramentas</RouterLink>
+        <RouterLink to="/inicio">{{ t('app.menu.inicio') }}</RouterLink>
+        <RouterLink to="/jogos">{{ t('app.menu.jogos') }}</RouterLink>
+        <RouterLink to="/ferramentas">{{ t('app.menu.ferramentas') }}</RouterLink>
       </nav>
-      <MoedaInfo />
-      <StatusApi />
+      <ConfiguracoesBotao />
     </div>
   </header>
 
@@ -66,7 +67,7 @@ nav a.router-link-active { color: var(--destaque); border-bottom-color: var(--de
   nav a { font-size: 0.82rem; }
 }
 
-/* Celular: logo + info de preço + API na primeira linha, menu inteiro na segunda (rola de lado se precisar). */
+/* Celular: logo + engrenagem de configurações na primeira linha, menu inteiro na segunda (rola de lado se precisar). */
 @media (max-width: 640px) {
   .interno { flex-wrap: wrap; height: auto; padding: 0.6rem 1rem 0; gap: 0.6rem; }
   .logo { font-size: 1.1rem; flex: 1; }

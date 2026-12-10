@@ -285,3 +285,14 @@ def test_cors_recusa_origem_desconhecida():
         "Access-Control-Request-Method": "POST",
     })
     assert "access-control-allow-origin" not in r.headers
+
+
+def test_chat_aceita_idioma_ingles(monkeypatch, grafo_falso):
+    monkeypatch.setattr("steam_agent.config.settings.Settings.llm_configurado", lambda self: True)
+    monkeypatch.setattr("steam_agent.orchestrator.grafo.obter_grafo", lambda: grafo_falso)
+    r = client.post("/chat/stream", json={"pergunta": "Quais RPGs?", "idioma": "en"})
+    assert "Who worked on this answer" in _eventos(r)[-1]["texto"]
+
+
+def test_chat_recusa_idioma_desconhecido():
+    assert client.post("/chat/stream", json={"pergunta": "oi", "idioma": "fr"}).status_code == 422

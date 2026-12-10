@@ -8,8 +8,10 @@ import InfoBotao from '@/componentes/InfoBotao.vue'
 import JanelaPopup from '@/componentes/JanelaPopup.vue'
 import MetricasCartoes from '@/componentes/MetricasCartoes.vue'
 import { AGENTES, FERRAMENTAS, estado } from '@/servicos/orquestrador'
+import { t, i18n } from '@/i18n'
 
-const agentes = Object.entries(AGENTES).map(([id, a]) => ({ id, ...a }))
+// computed: papel e função mudam com o idioma
+const agentes = computed(() => Object.entries(AGENTES).map(([id, a]) => ({ id, ...a, papel: a.papel, funcao: a.funcao })))
 const orquestrador = ref(null) // BotaoOrquestrador: abre o pop-up do orquestrador
 const popupEquipe = ref(false)
 const popupChat = ref(false)
@@ -17,21 +19,16 @@ const janelaChat = ref(null)
 const abrirChat = () => { popupChat.value = true; janelaChat.value?.restaurar() } // restaura se estiver minimizado
 const popupMetricas = ref(false)
 
-const sugestoes = [
-  'Quais RPGs são mais bem avaliados?',
-  'Compare as métricas de RPG e Estratégia',
-  'Qual o preço médio dos indies?',
-  'Um RPG indie de US$ 15 tende a ser bem avaliado?',
-  'Gostei de Hades, o que mais jogar?',
-]
+// tm() devolve a lista do idioma atual; rt() resolve cada item em texto.
+const sugestoes = computed(() => i18n.global.tm('agentes.sugestoes').map((s) => i18n.global.rt(s)))
 
 // As etapas acompanham a conversa ao vivo.
-const ETAPAS = [
-  { texto: 'Faça a pergunta', acao: abrirChat },
-  { texto: 'Atlas planeja', acao: () => orquestrador.value?.abrir() },
-  { texto: 'Equipe calcula as métricas', acao: () => { popupMetricas.value = true } },
-  { texto: 'Resposta pronta', acao: abrirChat },
-]
+const ETAPAS = computed(() => [
+  { texto: t('agentes.etapas.pergunta'), acao: abrirChat },
+  { texto: t('agentes.etapas.planeja'), acao: () => orquestrador.value?.abrir() },
+  { texto: t('agentes.etapas.calcula'), acao: () => { popupMetricas.value = true } },
+  { texto: t('agentes.etapas.pronta'), acao: abrirChat },
+])
 const etapaAtual = computed(() => {
   if (estado.rodando) return estado.visitados.some((a) => a !== 'agente_supervisor') ? 2 : 1
   return estado.passos.some((p) => p.tipo === 'resposta') ? 3 : 0
@@ -41,33 +38,32 @@ const temResposta = computed(() => estado.passos.some((p) => p.tipo === 'respost
 
 // Texto de status nos cartões que abrem os pop-ups.
 const statusChat = computed(() => {
-  if (estado.rodando) return `${AGENTES[estado.agenteAtivo]?.nome ?? 'Atlas'} está trabalhando na resposta...`
-  if (temResposta.value) return 'Resposta pronta. Abra para ler ou fazer outra pergunta.'
-  return 'Pergunte sobre jogos, preços, avaliações e recomendações.'
+  if (estado.rodando) return t('agentes.statusChat.rodando', { nome: AGENTES[estado.agenteAtivo]?.nome ?? 'Atlas' })
+  if (temResposta.value) return t('agentes.statusChat.pronta')
+  return t('agentes.statusChat.inicio')
 })
 const statusMetricas = computed(() => {
-  if (totalMetricas.value) return `${totalMetricas.value} números calculados na última pergunta.`
-  if (estado.rodando) return 'Os agentes estão calculando os números...'
-  return 'Os números aparecem aqui depois da primeira pergunta.'
+  if (totalMetricas.value) return t('agentes.statusMetricas.total', { n: totalMetricas.value })
+  if (estado.rodando) return t('agentes.statusMetricas.rodando')
+  return t('agentes.statusMetricas.inicio')
 })
 const situacao = (id) => {
   if (estado.rodando && estado.agenteAtivo === id) return 'trabalhando'
   if (estado.visitados.includes(id)) return estado.rodando ? 'participou' : 'ajudou'
   return ''
 }
-const ROTULO = { trabalhando: 'trabalhando agora', participou: 'já participou', ajudou: 'ajudou na última resposta' }
 </script>
 
 <template>
   <section>
-    <CabecalhoFerramenta titulo="Conversar com os agentes" :etapas="ETAPAS" :atual="etapaAtual" :gerando="estado.rodando" />
+    <CabecalhoFerramenta :titulo="t('agentes.titulo')" :etapas="ETAPAS" :atual="etapaAtual" :gerando="estado.rodando" />
 
     <div class="barra-acoes">
       <BotaoOrquestrador ref="orquestrador" />
       <button type="button" class="botao-pilula" @click="popupEquipe = true">
         <Icone nome="usuarios" :tamanho="16" />
-        <span class="nome">A equipe</span>
-        <small>{{ agentes.length }} agentes</small>
+        <span class="nome">{{ t('agentes.equipe') }}</span>
+        <small>{{ t('agentes.nAgentes', { n: agentes.length }) }}</small>
       </button>
     </div>
 
@@ -75,44 +71,41 @@ const ROTULO = { trabalhando: 'trabalhando agora', participou: 'já participou',
     <div class="portas">
       <button type="button" class="porta cartao" :class="{ ativo: estado.rodando }" style="--cor: #a4d007" @click="abrirChat">
         <span class="icone-porta"><span v-if="estado.rodando" class="giro" /><Icone v-else nome="chat" :tamanho="26" /></span>
-        <strong>Conversa com os agentes</strong>
+        <strong>{{ t('agentes.conversa') }}</strong>
         <small>{{ statusChat }}</small>
-        <span class="abrir">{{ temResposta ? 'Ver conversa' : 'Começar conversa' }} <Icone nome="seta-dir" :tamanho="14" /></span>
+        <span class="abrir">{{ temResposta ? t('agentes.verConversa') : t('agentes.comecarConversa') }} <Icone nome="seta-dir" :tamanho="14" /></span>
       </button>
       <button type="button" class="porta cartao" :class="{ ativo: estado.rodando && !totalMetricas }" style="--cor: #66c0f4" @click="popupMetricas = true">
         <span class="icone-porta"><Icone nome="calculadora" :tamanho="26" /></span>
-        <strong>Métricas e dados <em v-if="totalMetricas" class="contagem">{{ totalMetricas }}</em></strong>
+        <strong>{{ t('agentes.metricas') }} <em v-if="totalMetricas" class="contagem">{{ totalMetricas }}</em></strong>
         <small>{{ statusMetricas }}</small>
-        <span class="abrir">Ver métricas <Icone nome="seta-dir" :tamanho="14" /></span>
+        <span class="abrir">{{ t('agentes.verMetricas') }} <Icone nome="seta-dir" :tamanho="14" /></span>
       </button>
     </div>
 
-    <JanelaPopup ref="janelaChat" v-model="popupChat" titulo="Conversa com os agentes" minimizavel cor="#a4d007" tamanho="g"
-                 subtitulo="O Atlas chama o agente certo para cada pergunta">
+    <JanelaPopup ref="janelaChat" v-model="popupChat" :titulo="t('agentes.conversa')" minimizavel cor="#a4d007" tamanho="g"
+                 :subtitulo="t('agentes.conversaSub')">
       <ChatPainel :sugestoes="sugestoes" altura="420px" class="sem-moldura" />
     </JanelaPopup>
 
-    <JanelaPopup v-model="popupMetricas" titulo="Métricas e dados" tamanho="g"
-                 :subtitulo="totalMetricas ? `${totalMetricas} números calculados direto do dataset e do modelo` : 'Direto do dataset e do modelo'">
+    <JanelaPopup v-model="popupMetricas" :titulo="t('agentes.metricas')" tamanho="g"
+                 :subtitulo="totalMetricas ? t('agentes.metricasSubTotal', { n: totalMetricas }) : t('agentes.metricasSub')">
       <MetricasCartoes v-if="estado.metricas.length" :grupos="estado.metricas" />
-      <p v-else-if="estado.rodando" class="espera carregando"><span class="giro" /> Os agentes estão calculando os números...</p>
-      <p v-else class="espera">
-        Os números que o <b>Scout</b>, o <b>Oráculo</b> e o <b>Nexus</b> calcularem aparecem aqui, direto do dataset e do modelo:
-        avaliação média, % bem avaliados, preços, chance prevista, similaridade...
-      </p>
+      <p v-else-if="estado.rodando" class="espera carregando"><span class="giro" /> {{ t('agentes.calculando') }}</p>
+      <p v-else class="espera" v-html="t('agentes.metricasVazio')" />
     </JanelaPopup>
 
-    <JanelaPopup v-model="popupEquipe" titulo="A equipe" tamanho="m"
-                 subtitulo="Quem trabalha em cada pergunta e com quais ferramentas">
+    <JanelaPopup v-model="popupEquipe" :titulo="t('agentes.equipe')" tamanho="m"
+                 :subtitulo="t('agentes.equipeSub')">
         <template #info>
-          <InfoBotao titulo="Como a equipe trabalha">
-            <p>Pergunte em português, do seu jeito. O <b>Atlas</b> monta um plano e divide o trabalho:</p>
+          <InfoBotao :titulo="t('agentes.infoTitulo')">
+            <p v-html="t('agentes.info1')" />
             <ul>
-              <li>o <b :style="{ color: AGENTES.agente_dados.cor }">Scout</b> levanta dados e métricas;</li>
-              <li>o <b :style="{ color: AGENTES.agente_modelo.cor }">Oráculo</b> faz previsões;</li>
-              <li>o <b :style="{ color: AGENTES.agente_recomendacao.cor }">Nexus</b> recomenda jogos e analisa os números do Scout.</li>
+              <li>{{ t('agentes.infoO') }} <b :style="{ color: AGENTES.agente_dados.cor }">Scout</b> {{ t('agentes.infoScout') }}</li>
+              <li>{{ t('agentes.infoO') }} <b :style="{ color: AGENTES.agente_modelo.cor }">Oráculo</b> {{ t('agentes.infoOraculo') }}</li>
+              <li>{{ t('agentes.infoO') }} <b :style="{ color: AGENTES.agente_recomendacao.cor }">Nexus</b> {{ t('agentes.infoNexus') }}</li>
             </ul>
-            <p>No fim, o Atlas junta tudo na resposta do chat.</p>
+            <p>{{ t('agentes.infoFim') }}</p>
           </InfoBotao>
         </template>
         <div class="equipe">
@@ -124,7 +117,7 @@ const ROTULO = { trabalhando: 'trabalhando agora', participou: 'já participou',
             <div class="sobre">
               <strong>
                 {{ a.nome }} <small>· {{ a.papel }}</small>
-                <em v-if="situacao(a.id)" class="selo">{{ ROTULO[situacao(a.id)] }}</em>
+                <em v-if="situacao(a.id)" class="selo">{{ t(`agentes.rotulo.${situacao(a.id)}`) }}</em>
               </strong>
               <p>{{ a.funcao }}</p>
               <div class="tags">

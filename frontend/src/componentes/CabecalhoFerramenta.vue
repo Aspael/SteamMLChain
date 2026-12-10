@@ -1,7 +1,10 @@
 <script setup>
 // Cabeçalho padrão das ferramentas: trilha, título, descrição curta e as etapas numeradas.
 // A barra de etapas fica fixa no topo ao rolar, para a pessoa sempre saber em que ponto está.
+import { useI18n } from 'vue-i18n'
 import { rolarAte } from '@/servicos/progresso'
+
+const { t } = useI18n()
 
 defineProps({
   titulo: { type: String, required: true },
@@ -15,7 +18,7 @@ defineProps({
 
 <template>
   <header class="cabecalho">
-    <nav v-if="trilha" class="trilha"><RouterLink to="/ferramentas">Ferramentas</RouterLink> <span>/</span> {{ titulo }}</nav>
+    <nav v-if="trilha" class="trilha"><RouterLink to="/ferramentas">{{ t('ferramenta.trilha') }}</RouterLink> <span>/</span> {{ titulo }}</nav>
     <h1 :class="{ sozinho: !$slots.default }">{{ titulo }}</h1>
     <p v-if="$slots.default" class="sub"><slot /></p>
   </header>

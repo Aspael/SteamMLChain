@@ -8,7 +8,10 @@
 //     <template #rodape>...botões...</template>
 //   </JanelaPopup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Icone from '@/componentes/Icone.vue'
+
+const { t } = useI18n()
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -56,11 +59,11 @@ onBeforeUnmount(() => { if (bloqueia.value) travar(false) })
             </div>
             <button
               v-if="minimizavel" type="button" class="botao-janela"
-              :title="minimizado ? 'Restaurar' : 'Minimizar'" @click.stop="alternarMinimizado"
+              :title="minimizado ? t('comum.restaurar') : t('comum.minimizar')" @click.stop="alternarMinimizado"
             >
               <Icone :nome="minimizado ? 'restaurar' : 'minimizar'" :tamanho="18" />
             </button>
-            <button type="button" class="botao-janela fechar" title="Fechar (Esc)" @click.stop="fechar"><Icone nome="x" :tamanho="18" /></button>
+            <button type="button" class="botao-janela fechar" :title="t('comum.fecharEsc')" @click.stop="fechar"><Icone nome="x" :tamanho="18" /></button>
           </header>
           <div v-show="!minimizado" class="corpo"><slot /></div>
           <footer v-if="$slots.rodape" v-show="!minimizado"><slot name="rodape" /></footer>

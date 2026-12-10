@@ -1,11 +1,13 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import CapaJogo from '@/componentes/CapaJogo.vue'
 import GeneroTag from '@/componentes/GeneroTag.vue'
 import InfoBotao from '@/componentes/InfoBotao.vue'
 import Paginacao from '@/componentes/Paginacao.vue'
 import { jogosApi, sobreDados } from '@/servicos/api'
+import { formatarNumero, nomeGenero } from '@/i18n'
 import { PLATAFORMAS } from '@/servicos/catalogo'
 import { JOGOS_DEMO, rotuloAvaliacao } from '@/servicos/dadosDemo'
 import { formatarPreco } from '@/servicos/moeda'
@@ -13,6 +15,7 @@ import { AGENTES } from '@/servicos/orquestrador'
 import { recomendarParecidos } from '@/servicos/recomendacao'
 
 const router = useRouter()
+const { t } = useI18n()
 const nexus = AGENTES.agente_recomendacao
 const POR_PAGINA = 24
 
@@ -137,7 +140,7 @@ function preverParecido(j) {
   router.push({
     path: '/ferramentas/previsao',
     query: {
-      nome: `Parecido com ${j.nome}`,
+      nome: t('jogos.parecidoCom', { nome: j.nome }),
       generos: j.generos.join(','),
       plataformas: j.plataformas.join(','),
       ano: j.ano,
@@ -146,7 +149,7 @@ function preverParecido(j) {
   })
 }
 
-const fmt = (n) => Number(n).toLocaleString('pt-BR')
+const fmt = (n) => formatarNumero(Number(n))
 const ds = computed(() => sobre.value?.dataset)
 </script>
 
@@ -156,35 +159,25 @@ const ds = computed(() => sobre.value?.dataset)
     <header class="intro">
       <div>
         <h1>
-          Explorar jogos
-          <InfoBotao v-if="modo !== 'carregando'" titulo="De onde vêm esses dados?">
+          {{ t('jogos.titulo') }}
+          <InfoBotao v-if="modo !== 'carregando'" :titulo="t('jogos.origemTitulo')">
             <template v-if="modo === 'api'">
-              <p>
-                São <b>{{ ds ? fmt(ds.total) : '55.769' }} jogos da Steam</b> lançados entre
-                <b>{{ ds?.ano_min ?? 1997 }} e {{ ds?.ano_max ?? 2025 }}</b>, do dataset do projeto
-                ML-STEAMCOST (release {{ ds?.release?.split('@')[1] ?? 'v1.1.0' }}), o mesmo usado para treinar o modelo.
-              </p>
-              <p>Para entrar no dataset, o jogo precisou:</p>
+              <p v-html="t('jogos.origem1', { total: fmt(ds?.total ?? 55769), min: ds?.ano_min ?? 1997, max: ds?.ano_max ?? 2025, release: ds?.release?.split('@')[1] ?? 'v1.1.0' })" />
+              <p>{{ t('jogos.origem2') }}</p>
               <ul>
-                <li>ter pelo menos <b>{{ ds?.min_avaliacoes ?? 10 }} avaliações</b> de jogadores;</li>
-                <li>não ser demo, playtest, beta ou teste;</li>
-                <li>não ser só software (ferramentas, utilitários).</li>
+                <li v-html="t('jogos.regra1', { n: ds?.min_avaliacoes ?? 10 })" />
+                <li>{{ t('jogos.regra2') }}</li>
+                <li>{{ t('jogos.regra3') }}</li>
               </ul>
               <p v-if="ds?.filtros?.length">
-                Do arquivo bruto ({{ fmt(ds.filtros[0].restantes + ds.filtros[0].removidos) }} itens),
-                {{ fmt(ds.filtros[ds.filtros.length - 1].removidos) }} saíram só por ter poucas avaliações.
+                {{ t('jogos.brutos', { brutos: fmt(ds.filtros[0].restantes + ds.filtros[0].removidos), removidos: fmt(ds.filtros[ds.filtros.length - 1].removidos) }) }}
               </p>
-              <p>
-                <b>Avaliação</b> = % de avaliações positivas. <b>Preço</b> = preço base em dólar (US$) na data da coleta. Na Steam o preço em dólar é obrigatório (moeda âncora); para o real e as outras moedas a Steam sugere um valor automaticamente, que o desenvolvedor pode trocar manualmente.
-              </p>
-              <p>
-                <b>Como chega aqui:</b> a API (no Render) baixa o arquivo da release ao iniciar, guarda na memória e
-                responde às buscas desta página. Nada é inventado: são os números do arquivo.
-              </p>
+              <p v-html="t('jogos.campos')" />
+              <p v-html="t('jogos.chegada')" />
             </template>
             <template v-else>
-              <p>A API está fora do ar, então você está vendo <b>12 jogos de exemplo</b> com preços e notas ilustrativos.</p>
-              <p>Com a API no ar, esta página mostra os ~55 mil jogos reais do dataset.</p>
+              <p v-html="t('jogos.demo1')" />
+              <p>{{ t('jogos.demo2') }}</p>
             </template>
           </InfoBotao>
         </h1>
@@ -196,52 +189,49 @@ const ds = computed(() => sobre.value?.dataset)
       <div class="linha-filtros">
         <label class="campo-busca">
           
-          <input v-model="busca" placeholder="Nome do jogo..." />
+          <input v-model="busca" :placeholder="t('jogos.buscaPlaceholder')" />
         </label>
         <label class="campo-ordem">
           
           <select v-model="ordem">
-            <option value="avaliacao">Mais bem avaliados</option>
-            <option value="menor_preco">Menor preço</option>
-            <option value="maior_preco">Maior preço</option>
-            <option value="recentes">Mais recentes</option>
+            <option v-for="o in ['avaliacao', 'menor_preco', 'maior_preco', 'recentes']" :key="o" :value="o">{{ t('jogos.ordem.' + o) }}</option>
           </select>
         </label>
         <button v-if="busca || genero" class="btn btn-escuro" @click="limparFiltros">
-          Limpar
+          {{ t('jogos.limpar') }}
         </button>
       </div>
       <div class="generos">
         <button :class="['chip-genero', { ativo: !genero }]" @click="genero = ''">
-          Todos
+          {{ t('jogos.todos') }}
         </button>
         <button
           v-for="g in generos" :key="g"
           :class="['chip-genero', { ativo: genero === g }]"
           @click="genero = genero === g ? '' : g"
         >
-          {{ g }}
+          {{ nomeGenero(g) }}
         </button>
       </div>
     </div>
 
     <!-- Resumo do grupo filtrado -->
     <div v-if="resumo" class="resumo">
-      <div class="stat cartao"><span>Jogos encontrados</span><strong>{{ fmt(resumo.total) }}</strong></div>
+      <div class="stat cartao"><span>{{ t('jogos.encontrados') }}</span><strong>{{ fmt(resumo.total) }}</strong></div>
       <div class="stat cartao">
-        <span>Preço médio</span>
-        <strong>{{ formatarPreco(resumo.precoMedio) }}</strong><small>só jogos pagos</small>
+        <span>{{ t('jogos.precoMedio') }}</span>
+        <strong>{{ formatarPreco(resumo.precoMedio) }}</strong><small>{{ t('jogos.soPagos') }}</small>
       </div>
-      <div class="stat cartao"><span>Avaliação média</span><strong>{{ resumo.avaliacaoMedia.toFixed(0) }}%</strong><small>avaliações positivas</small></div>
-      <div class="stat cartao"><span>Gratuitos</span><strong>{{ fmt(resumo.gratuitos) }}</strong></div>
+      <div class="stat cartao"><span>{{ t('jogos.avaliacaoMedia') }}</span><strong>{{ resumo.avaliacaoMedia.toFixed(0) }}%</strong><small>{{ t('jogos.positivas') }}</small></div>
+      <div class="stat cartao"><span>{{ t('jogos.gratuitos') }}</span><strong>{{ fmt(resumo.gratuitos) }}</strong></div>
     </div>
 
     <!-- Lista -->
     <div ref="topoLista" class="topo-lista">
-      <p v-if="modo === 'carregando'" class="nada">Carregando jogos...</p>
-      <p v-else-if="!jogos.length" class="nada">Nenhum jogo encontrado com esses filtros.</p>
+      <p v-if="modo === 'carregando'" class="nada">{{ t('jogos.carregando') }}</p>
+      <p v-else-if="!jogos.length" class="nada">{{ t('jogos.nenhum') }}</p>
       <p v-else class="mostrando">
-        Página {{ fmt(pagina) }} de {{ fmt(totalPaginas) }} · {{ fmt(totalJogos) }} jogos
+        {{ t('jogos.mostrando', { pagina: fmt(pagina), total: fmt(totalPaginas), jogos: fmt(totalJogos) }) }}
       </p>
     </div>
 
@@ -277,7 +267,7 @@ const ds = computed(() => sobre.value?.dataset)
     <Transition name="ficha">
       <div v-if="selecionado" class="fundo-ficha" @click.self="selecionado = null">
         <aside class="ficha">
-          <button class="fechar" title="Fechar" @click="selecionado = null">&times;</button>
+          <button class="fechar" :title="t('comum.fechar')" @click="selecionado = null">&times;</button>
           <CapaJogo :jogo="selecionado" />
 
           <div class="ficha-corpo">
@@ -286,14 +276,14 @@ const ds = computed(() => sobre.value?.dataset)
 
             <dl class="dados">
               <div>
-                <dt>Preço</dt>
+                <dt>{{ t('jogos.preco') }}</dt>
                 <dd>
                   {{ formatarPreco(selecionado.preco) }}
                 </dd>
               </div>
-              <div><dt>Lançamento</dt><dd>{{ selecionado.ano }}</dd></div>
+              <div><dt>{{ t('jogos.lancamento') }}</dt><dd>{{ selecionado.ano }}</dd></div>
               <div>
-                <dt>Plataformas</dt>
+                <dt>{{ t('jogos.plataformas') }}</dt>
                 <dd class="lista-plataformas">
                   <span v-for="p in selecionado.plataformas" :key="p">
                     {{ PLATAFORMAS[p].nome }}
@@ -301,7 +291,7 @@ const ds = computed(() => sobre.value?.dataset)
                 </dd>
               </div>
               <div>
-                <dt>Avaliação</dt>
+                <dt>{{ t('jogos.avaliacao') }}</dt>
                 <dd :style="{ color: rotuloAvaliacao(selecionado.avaliacao).cor }">
                   {{ selecionado.avaliacao }}% · {{ rotuloAvaliacao(selecionado.avaliacao).texto }}
                 </dd>
@@ -309,19 +299,19 @@ const ds = computed(() => sobre.value?.dataset)
             </dl>
 
             <button class="btn btn-verde prever" @click="preverParecido(selecionado)">
-              Prever avaliação de um jogo assim
+              {{ t('jogos.preverAssim') }}
             </button>
 
             <div class="titulo-secao parecidos-titulo" :style="{ color: nexus.cor }">
-              Jogos parecidos · sugeridos pelo {{ nexus.nome }}
-              <InfoBotao titulo="Como o Nexus calcula a afinidade" lado="cima">
-                <p>A afinidade (0 a 100%) soma três notas:</p>
+              {{ t('jogos.parecidos', { nome: nexus.nome }) }}
+              <InfoBotao :titulo="t('jogos.afinidadeTitulo')" lado="cima">
+                <p>{{ t('jogos.afinidade1') }}</p>
                 <ul>
-                  <li><b>Gêneros e tags em comum (60%)</b>: quantos gêneros/tags os dois jogos compartilham, dividido pelo total dos dois (índice de Jaccard).</li>
-                  <li><b>Preço parecido (20%)</b>: nota máxima com o mesmo preço; zera com US$ 60 ou mais de diferença.</li>
-                  <li><b>Avaliação parecida (20%)</b>: nota máxima com a mesma % de positivas; zera com 40 pontos ou mais de diferença.</li>
+                  <li v-html="t('jogos.afinidadeGeneros')" />
+                  <li v-html="t('jogos.afinidadePreco')" />
+                  <li v-html="t('jogos.afinidadeAvaliacao')" />
                 </ul>
-                <p>Ele compara o jogo com todos os {{ modo === 'api' ? '~55 mil' : '12' }} jogos e mostra os 4 com maior afinidade.</p>
+                <p>{{ t('jogos.afinidadeFim', { n: modo === 'api' ? t('jogos.cincoMil') : '12' }) }}</p>
               </InfoBotao>
             </div>
             <ul class="parecidos">
@@ -331,12 +321,12 @@ const ds = computed(() => sobre.value?.dataset)
                   <strong>{{ r.jogo.nome }}</strong>
                   <small class="motivo">
                     <template v-if="r.motivo.length">
-                      em comum: {{ r.motivo.join(', ') }}
+                      {{ t('jogos.emComum', { lista: r.motivo.map(nomeGenero).join(', ') }) }}
                     </template>
-                    <template v-else>preço e avaliação parecidos</template>
+                    <template v-else>{{ t('jogos.precoAvaliacaoParecidos') }}</template>
                   </small>
                 </div>
-                <span class="afinidade" title="Afinidade">{{ Math.round(r.score * 100) }}%</span>
+                <span class="afinidade" :title="t('jogos.afinidade')">{{ Math.round(r.score * 100) }}%</span>
               </li>
             </ul>
           </div>

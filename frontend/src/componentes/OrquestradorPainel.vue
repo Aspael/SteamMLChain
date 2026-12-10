@@ -5,6 +5,7 @@ import InfoBotao from '@/componentes/InfoBotao.vue'
 import EnvelopesLista from '@/componentes/EnvelopesLista.vue'
 import MetricasCartoes from '@/componentes/MetricasCartoes.vue'
 import PlanoEquipe from '@/componentes/PlanoEquipe.vue'
+import { t } from '@/i18n'
 
 const props = defineProps({
   // recolhivel: o corpo (diagrama + passos) pode ser escondido; o status e o "agora" continuam visíveis.
@@ -24,21 +25,27 @@ const nos = [
   { id: 'agente_recomendacao', x: 250, y: 112 },
 ]
 
-const statusTexto = computed(() => {
-  if (estado.rodando) return 'EXECUTANDO'
-  if (estado.passos.some((p) => p.status === 'erro')) return 'ERRO'
-  if (estado.passos.length) return 'CONCLUÍDO'
-  return 'OCIOSO'
+// Chave do status (também é a classe da luz); o texto vem do idioma atual.
+const status = computed(() => {
+  if (estado.rodando) return 'executando'
+  if (estado.passos.some((p) => p.status === 'erro')) return 'erro'
+  if (estado.passos.length) return 'concluido'
+  return 'ocioso'
 })
+const statusTexto = computed(() => t(`orquestrador.painel.status.${status.value}`))
 
 // Frase sobre o que está acontecendo agora (ou o que aconteceu).
 const agora = computed(() => {
   if (estado.rodando) {
     const ativo = AGENTES[estado.agenteAtivo]
     const ultimo = estado.passos[estado.passos.length - 1]
-    if (ultimo?.tipo === 'ferramenta') return `${AGENTES[ultimo.agente]?.nome} está usando "${ultimo.ferramenta}": ${FERRAMENTAS[ultimo.ferramenta] ?? ultimo.detalhe}`
-    if (ativo) return `${ativo.nome} (${ativo.papel.toLowerCase()}) está trabalhando no pedido...`
-    return 'Iniciando...'
+    if (ultimo?.tipo === 'ferramenta') {
+      return t('orquestrador.painel.agoraFerramenta', {
+        nome: AGENTES[ultimo.agente]?.nome, ferramenta: ultimo.ferramenta, explicacao: FERRAMENTAS[ultimo.ferramenta] ?? ultimo.detalhe,
+      })
+    }
+    if (ativo) return t('orquestrador.painel.agoraAgente', { nome: ativo.nome, papel: ativo.papel.toLowerCase() })
+    return t('orquestrador.painel.agoraIniciando')
   }
   return ''
 })
@@ -48,12 +55,12 @@ const resumo = computed(() => {
   if (estado.rodando || !estado.passos.length) return null
   const especialistas = estado.visitados.filter((a) => a !== 'agente_supervisor').map((a) => AGENTES[a]?.nome)
   const ferramentas = [...new Set(estado.passos.filter((p) => p.tipo === 'ferramenta').map((p) => p.ferramenta))]
-  if (estado.passos.some((p) => p.status === 'erro')) return 'A execução parou com erro. Veja o último passo acima para o motivo.'
-  let texto = 'O Atlas recebeu o pedido'
-  if (especialistas.length) texto += ` e encaminhou para ${especialistas.join(' e ')}`
+  if (estado.passos.some((p) => p.status === 'erro')) return t('orquestrador.painel.resumoErro')
+  let texto = t('orquestrador.painel.resumoInicio')
+  if (especialistas.length) texto += t('orquestrador.painel.resumoEncaminhou', { nomes: especialistas.join(t('orquestrador.painel.resumoE')) })
   texto += '.'
-  if (ferramentas.length) texto += ` Ferramentas usadas: ${ferramentas.join(', ')}.`
-  return `${texto} Tudo pronto em ${(estado.duracao / 1000).toFixed(1)}s.`
+  if (ferramentas.length) texto += t('orquestrador.painel.resumoFerramentas', { lista: ferramentas.join(', ') })
+  return t('orquestrador.painel.resumoPronto', { texto, s: (estado.duracao / 1000).toFixed(1) })
 })
 
 const segundos = (ms) => `+${(ms / 1000).toFixed(1)}s`
@@ -80,31 +87,28 @@ watch(
 <template>
   <section class="painel" :class="{ rodando: estado.rodando }">
     <header>
-      <span class="led" :class="statusTexto.toLowerCase()" />
-      <strong>ORQUESTRADOR</strong>
-      <span class="status">{{ statusTexto }}<template v-if="estado.passos.length"> · {{ estado.passos.length }} passos</template></span>
+      <span class="led" :class="status" />
+      <strong>{{ t('orquestrador.painel.titulo') }}</strong>
+      <span class="status">{{ statusTexto }}<template v-if="estado.passos.length"> · {{ t('orquestrador.painel.passos', { n: estado.passos.length }) }}</template></span>
       <button v-if="recolhivel" type="button" class="alternar" :aria-expanded="aberto" @click="aberto = !aberto">
-        {{ aberto ? 'Ocultar' : 'Ver passo a passo' }}
+        {{ aberto ? t('orquestrador.painel.ocultar') : t('orquestrador.painel.verPassos') }}
       </button>
-      <InfoBotao titulo="Como ler o orquestrador">
-        <p>O orquestrador mostra <b>como</b> a resposta foi construída, passo a passo.</p>
+      <InfoBotao :titulo="t('orquestrador.painel.infoTitulo')">
+        <p v-html="t('orquestrador.painel.info1')" />
         <ul>
-          <li><b>Diagrama</b>: o Atlas (supervisor) fica em cima e distribui o trabalho para os especialistas embaixo. O agente que está trabalhando brilha; os que participaram ficam coloridos.</li>
-          <li v-for="(t, k) in TIPOS_PASSO" :key="k"><b>{{ t.rotulo }}</b>: {{ t.texto }}.</li>
-          <li><b>+0.0s</b>: tempo desde o início do pedido.</li>
+          <li v-html="t('orquestrador.painel.infoDiagrama')" />
+          <li v-for="(tp, k) in TIPOS_PASSO" :key="k"><b>{{ tp.rotulo }}</b>: {{ tp.texto }}.</li>
+          <li v-html="t('orquestrador.painel.infoTempo')" />
         </ul>
       </InfoBotao>
     </header>
 
     <p v-if="!aberto && agora" class="agora"><span class="spinner" /> {{ agora }}</p>
     <p v-else-if="!aberto && resumo" class="resumo">{{ resumo }}</p>
-    <p v-else-if="!aberto" class="intro fechado">Mostra quais agentes e funções trabalham em cada pedido.</p>
+    <p v-else-if="!aberto" class="intro fechado">{{ t('orquestrador.painel.fechado') }}</p>
 
     <div v-show="aberto" class="corpo">
-      <p class="intro">
-        Cada pedido passa pelo <b>Atlas</b>, que monta um plano e divide o trabalho: <b>Scout</b> levanta dados e métricas,
-        <b>Oráculo</b> roda o modelo e <b>Nexus</b> recomenda e analisa os números do Scout. Os especialistas trabalham ao mesmo tempo.
-      </p>
+      <p class="intro" v-html="t('orquestrador.painel.intro')" />
 
       <!-- Grafo dos agentes -->
       <svg class="grafo" viewBox="0 0 300 172">
@@ -120,7 +124,7 @@ watch(
         <!-- Análise cruzada: o Nexus lê as métricas do Scout -->
         <g v-if="estado.plano?.analise_cruzada" class="cruzada" :class="{ ativa: estado.agenteAtivo === 'agente_recomendacao' && estado.visitados.includes('agente_dados') }">
           <path d="M 50 146 Q 150 176 250 146" />
-          <text x="150" y="168" text-anchor="middle">métricas do Scout → Nexus</text>
+          <text x="150" y="168" text-anchor="middle">{{ t('orquestrador.painel.cruzada') }}</text>
         </g>
         <g v-for="n in nos" :key="n.id" class="no" :class="classeNo(n.id)">
           <title>{{ AGENTES[n.id].nome }} · {{ AGENTES[n.id].papel }}: {{ AGENTES[n.id].funcao }}</title>
@@ -141,14 +145,14 @@ watch(
         </g>
       </svg>
 
-      <p v-if="estado.pergunta" class="pergunta" :title="estado.pergunta">Pedido: {{ estado.pergunta }}</p>
+      <p v-if="estado.pergunta" class="pergunta" :title="estado.pergunta">{{ t('orquestrador.painel.pedido', { pergunta: estado.pergunta }) }}</p>
       <p v-if="agora" class="agora"><span class="spinner" /> {{ agora }}</p>
 
       <PlanoEquipe v-if="estado.plano" class="bloco" :plano="estado.plano" :visitados="estado.visitados"
                    :ativo="estado.agenteAtivo" :rodando="estado.rodando" />
 
       <div v-if="estado.metricas.length" class="bloco">
-        <div class="rotulo-bloco">Métricas e dados calculados</div>
+        <div class="rotulo-bloco">{{ t('orquestrador.painel.metricasCalculadas') }}</div>
         <MetricasCartoes :grupos="estado.metricas" compacto />
       </div>
 
@@ -159,12 +163,12 @@ watch(
       <ol ref="lista" class="passos">
         <li v-if="!estado.passos.length" class="vazio">
           
-          <span>Nenhuma execução ainda.</span>
-          <small>Quando você usar uma ferramenta, cada etapa aparece aqui: quem assumiu, para quem foi encaminhado, quais funções rodaram e quanto tempo levou.</small>
+          <span>{{ t('orquestrador.painel.vazio') }}</span>
+          <small>{{ t('orquestrador.painel.vazioTexto') }}</small>
         </li>
         <li v-for="p in estado.passos" :key="p.id" :class="['passo', p.status]">
           <span
-            class="sigla" :title="AGENTES[p.agente]?.nome ?? 'Sistema'"
+            class="sigla" :title="AGENTES[p.agente]?.nome ?? t('orquestrador.painel.sistema')"
             :style="{ color: AGENTES[p.agente]?.cor, borderColor: AGENTES[p.agente]?.cor }"
           >{{ AGENTES[p.agente]?.nome?.[0] ?? '·' }}</span>
           <div class="texto">
@@ -180,7 +184,7 @@ watch(
           </div>
           <span class="marca-passo">
             <span v-if="p.status === 'rodando'" class="spinner" />
-            <i v-else class="feito" :title="p.status === 'erro' ? 'Erro' : 'Concluído'" />
+            <i v-else class="feito" :title="p.status === 'erro' ? t('orquestrador.painel.erro') : t('orquestrador.painel.concluido')" />
           </span>
         </li>
       </ol>
@@ -188,9 +192,9 @@ watch(
       <p v-if="resumo" class="resumo">{{ resumo }}</p>
 
       <footer>
-        <span>{{ estado.passos.length }} passos</span>
-        <span>{{ estado.visitados.length }}/{{ totalAgentes }} agentes</span>
-        <span v-if="!estado.rodando && estado.duracao">{{ (estado.duracao / 1000).toFixed(1) }}s total</span>
+        <span>{{ t('orquestrador.painel.totalPassos', { n: estado.passos.length }) }}</span>
+        <span>{{ t('orquestrador.painel.totalAgentes', { n: estado.visitados.length, total: totalAgentes }) }}</span>
+        <span v-if="!estado.rodando && estado.duracao">{{ t('orquestrador.painel.totalTempo', { s: (estado.duracao / 1000).toFixed(1) }) }}</span>
       </footer>
     </div>
   </section>

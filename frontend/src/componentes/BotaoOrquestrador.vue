@@ -5,6 +5,7 @@ import Icone from '@/componentes/Icone.vue'
 import JanelaPopup from '@/componentes/JanelaPopup.vue'
 import OrquestradorPainel from '@/componentes/OrquestradorPainel.vue'
 import { estado } from '@/servicos/orquestrador'
+import { t } from '@/i18n'
 
 const aberto = ref(false)
 defineExpose({ abrir: () => { aberto.value = true } })
@@ -14,20 +15,19 @@ const status = computed(() => {
   if (estado.passos.some((p) => p.status === 'erro')) return 'erro'
   return estado.passos.length ? 'concluido' : 'ocioso'
 })
-const TEXTO = { executando: 'trabalhando agora', erro: 'parou com erro', concluido: 'ver passo a passo', ocioso: 'aguardando pedido' }
 </script>
 
 <template>
   <button type="button" class="botao-pilula orquestrador" :class="status" @click="aberto = true">
     <Icone nome="rede" :tamanho="16" />
-    <span class="nome">Orquestrador</span>
+    <span class="nome">{{ t('orquestrador.botao.nome') }}</span>
     <span class="led" />
-    <small>{{ TEXTO[status] }}<template v-if="estado.passos.length"> · {{ estado.passos.length }} passos</template></small>
+    <small>{{ t(`orquestrador.botao.status.${status}`) }}<template v-if="estado.passos.length">{{ t('orquestrador.botao.passos', { n: estado.passos.length }) }}</template></small>
   </button>
 
   <JanelaPopup
-    v-model="aberto" titulo="Orquestrador" tamanho="m"
-    subtitulo="Quais agentes e funções trabalharam no pedido, passo a passo"
+    v-model="aberto" :titulo="t('orquestrador.botao.nome')" tamanho="m"
+    :subtitulo="t('orquestrador.botao.subtitulo')"
   >
     <OrquestradorPainel class="painel-popup" />
   </JanelaPopup>

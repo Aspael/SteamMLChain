@@ -11,7 +11,7 @@ from langchain_core.language_models import BaseChatModel
 from steam_agent import prompts
 from steam_agent.agentes.agente_supervisor import SUPERVISOR, criar_supervisor
 from steam_agent.config.settings import settings
-from steam_agent.orchestrator import envelope
+from steam_agent.orchestrator import envelope, idioma
 from steam_agent.orchestrator.eventos import definir_emissor, emitir, resetar_emissor
 from steam_agent.prompts import isolamento, validacao
 
@@ -45,6 +45,7 @@ def executar_pergunta(
     grafo=None,
     contexto: str = "",
     ip: str | None = None,
+    idioma_resposta: idioma.Idioma = "pt",
 ) -> str:
     """Roda a pergunta no grafo, mandando cada passo para `emissor`. Retorna a resposta final.
 
@@ -52,6 +53,7 @@ def executar_pergunta(
     LLM (ferramentas com dados isolados) -> validação de saída. Tudo registrado no SQLite.
     """
     token = definir_emissor(emissor)
+    token_idioma = idioma.definir_idioma(idioma_resposta)
     token_sessao = isolamento.abrir_sessao(ip)
     token_conversa = envelope.abrir_conversa()
     sessao = isolamento.sessao_atual()
@@ -72,6 +74,8 @@ def executar_pergunta(
                             usa_modelo=False, inicio=inicio, status="bloqueado")
         else:
             mensagem = isolamento.montar_mensagem(entrada.texto, entrada.contexto)
+            if instrucao := idioma.instrucao():
+                mensagem += "\n\n" + instrucao
             bruto = (grafo or obter_grafo()).invoke({"messages": [{"role": "user", "content": mensagem}]})
             final = bruto["messages"][-1]
             saida = validacao.validar_saida(final.text, _PROMPTS, prompts.CANARIO)
@@ -95,4 +99,5 @@ def executar_pergunta(
     finally:
         envelope.fechar_conversa(token_conversa)
         isolamento.fechar_sessao(token_sessao)
+        idioma.resetar_idioma(token_idioma)
         resetar_emissor(token)

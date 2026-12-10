@@ -1,7 +1,10 @@
 <script setup>
 // Cartão clicável que abre um pop-up (ex.: "O que mais pesou", "Insights", "Chat").
 // Enquanto a parte dele está sendo gerada, mostra "gerando..." e fica desativado.
+import { useI18n } from 'vue-i18n'
 import Icone from '@/componentes/Icone.vue'
+
+const { t } = useI18n()
 
 defineProps({
   icone: { type: String, required: true },
@@ -22,7 +25,7 @@ defineEmits(['abrir'])
     </span>
     <span class="textos">
       <strong>{{ titulo }}</strong>
-      <small>{{ carregando ? 'gerando...' : texto }}</small>
+      <small>{{ carregando ? t('comum.gerando') : texto }}</small>
     </span>
     <Icone v-if="!carregando" nome="seta-dir" :tamanho="16" class="seta" />
   </button>

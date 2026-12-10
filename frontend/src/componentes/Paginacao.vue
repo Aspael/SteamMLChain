@@ -1,6 +1,10 @@
 <script setup>
 // Botões de página: ‹ 1 … 4 5 [6] 7 8 … 120 ›
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { formatarNumero } from '@/i18n'
+
+const { t } = useI18n()
 
 const props = defineProps({
   pagina: { type: Number, required: true },
@@ -26,15 +30,15 @@ const ir = (p) => {
 </script>
 
 <template>
-  <nav v-if="totalPaginas > 1" class="paginacao" aria-label="Páginas">
-    <button class="seta" :disabled="pagina === 1" title="Página anterior" @click="ir(pagina - 1)">
+  <nav v-if="totalPaginas > 1" class="paginacao" :aria-label="t('busca.paginas')">
+    <button class="seta" :disabled="pagina === 1" :title="t('busca.anterior')" @click="ir(pagina - 1)">
       &lsaquo;
     </button>
     <template v-for="item in itens" :key="item">
       <span v-if="typeof item === 'string'" class="reticencias">…</span>
-      <button v-else :class="{ atual: item === pagina }" @click="ir(item)">{{ item.toLocaleString('pt-BR') }}</button>
+      <button v-else :class="{ atual: item === pagina }" @click="ir(item)">{{ formatarNumero(item) }}</button>
     </template>
-    <button class="seta" :disabled="pagina === totalPaginas" title="Próxima página" @click="ir(pagina + 1)">
+    <button class="seta" :disabled="pagina === totalPaginas" :title="t('busca.proxima')" @click="ir(pagina + 1)">
       &rsaquo;
     </button>
   </nav>

@@ -1,17 +1,17 @@
 <script setup>
 import InfoBotao from '@/componentes/InfoBotao.vue'
+import { computed } from 'vue'
 import { JOGOS_DEMO, urlImagem } from '@/servicos/dadosDemo'
+import { t } from '@/i18n'
 
 // Capas para a faixa animada do topo (duas fileiras em sentidos opostos; lista duplicada para o loop não ter emenda).
 const capas = JOGOS_DEMO.map((j) => ({ nome: j.nome, src: urlImagem(j) }))
 const fileiraA = [...capas, ...capas]
 const fileiraB = [...capas.slice(6), ...capas.slice(0, 6), ...capas.slice(6), ...capas.slice(0, 6)]
 
-const poderes = [
-  { titulo: 'Preço certo', texto: 'Compare seu preço com os lançamentos recentes do seu gênero.' },
-  { titulo: 'Chance de agradar', texto: 'Veja a probabilidade de ter 80%+ de avaliações positivas.' },
-  { titulo: 'O que ajustar', texto: 'Descubra o que mais ajuda e o que mais atrapalha o seu jogo.' },
-]
+const poderes = computed(() => ['preco', 'chance', 'ajustar'].map((k) => ({
+  chave: k, titulo: t(`inicio.poderes.${k}.titulo`), texto: t(`inicio.poderes.${k}.texto`),
+})))
 </script>
 
 <template>
@@ -27,26 +27,22 @@ const poderes = [
       </div>
 
       <div class="texto">
-        <span class="sobre-titulo">Para desenvolvedores que vão lançar na Steam</span>
-        <h1>Lance seu jogo com <b class="glitch" data-texto="dados">dados</b>, não no chute</h1>
-        <p>
-          O <b>STEAM AGENT</b> usa jogos que já foram publicados na Steam para te ajudar <b>antes do lançamento</b>:
-          descubra se o preço que você pensou está alinhado com os <b>lançamentos recentes</b> do seu gênero,
-          qual a chance de o jogo ser bem avaliado e o que mudar para melhorar. Cada resultado vem explicado.
-        </p>
+        <span class="sobre-titulo">{{ t('inicio.sobreTitulo') }}</span>
+        <h1>{{ t('inicio.tituloAntes') }} <b class="glitch" :data-texto="t('inicio.tituloDestaque')">{{ t('inicio.tituloDestaque') }}</b>{{ t('inicio.tituloDepois') }}</h1>
+        <p v-html="t('inicio.texto')" />
 
         <ul class="poderes">
-          <li v-for="(p, i) in poderes" :key="p.titulo" :style="{ animationDelay: `${0.2 + i * 0.15}s` }">
+          <li v-for="(p, i) in poderes" :key="p.chave" :style="{ animationDelay: `${0.2 + i * 0.15}s` }">
             <strong>{{ p.titulo }}</strong>
             <small>{{ p.texto }}</small>
           </li>
         </ul>
 
         <div class="acoes">
-          <RouterLink to="/ferramentas/previsao" class="btn btn-verde start">Analisar meu jogo</RouterLink>
-          <InfoBotao titulo="Sobre as previsões" lado="cima">
-            <p>As chances e análises são <b>estimativas estatísticas</b> feitas a partir de jogos que já existem, não uma garantia.</p>
-            <p>Qualidade, marketing e o momento do lançamento também pesam e não aparecem nos dados.</p>
+          <RouterLink to="/ferramentas/previsao" class="btn btn-verde start">{{ t('inicio.analisar') }}</RouterLink>
+          <InfoBotao :titulo="t('inicio.sobrePrevisoes')" lado="cima">
+            <p v-html="t('inicio.previsoes1')" />
+            <p v-html="t('inicio.previsoes2')" />
           </InfoBotao>
         </div>
       </div>

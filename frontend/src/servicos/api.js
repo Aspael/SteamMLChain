@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 // Cliente único para falar com a API no Render.
 export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '')
 
@@ -14,7 +15,7 @@ async function requisicao(caminho, opcoes = {}, tempoLimite = 60000) {
     })
     if (!resposta.ok) {
       const corpo = await resposta.json().catch(() => ({}))
-      throw new Error(corpo.detail || `Erro ${resposta.status} em ${caminho}`)
+      throw new Error(corpo.detail || t('orquestrador.erroCaminho', { status: resposta.status, caminho }))
     }
     return resposta.json()
   } finally {

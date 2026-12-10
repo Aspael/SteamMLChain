@@ -4,6 +4,8 @@
 //
 // Imagens: basta o `appid` da Steam; a capa vem da CDN pública da Steam.
 // Se o dataset já tiver uma coluna de imagem (ex.: header_image), mande-a no campo `imagem`.
+import { t } from '@/i18n'
+
 export const JOGOS_DEMO = [
   { id: 1, appid: 1245620, nome: 'Elden Ring', generos: ['Ação', 'RPG'], preco: 59.99, avaliacao: 92, ano: 2022, plataformas: ['win'] },
   { id: 2, appid: 413150, nome: 'Stardew Valley', generos: ['Simulação', 'Indie', 'RPG'], preco: 14.99, avaliacao: 98, ano: 2016, plataformas: ['win', 'mac', 'linux'] },
@@ -31,13 +33,13 @@ export function urlImagem(jogo, tipo = 'header') {
   return null
 }
 
-// Classificação no estilo das avaliações da Steam.
+// Classificação no estilo das avaliações da Steam (texto no idioma atual: chame dentro de computed/template).
 export function rotuloAvaliacao(nota) {
-  if (nota >= 95) return { texto: 'Extremamente positivas', cor: '#66c0f4' }
-  if (nota >= 80) return { texto: 'Muito positivas', cor: '#66c0f4' }
-  if (nota >= 70) return { texto: 'Ligeiramente positivas', cor: '#66c0f4' }
-  if (nota >= 40) return { texto: 'Neutras', cor: '#b9a074' }
-  return { texto: 'Negativas', cor: '#a34c25' }
+  if (nota >= 95) return { texto: t('dados.avaliacao.extremamente'), cor: '#66c0f4' }
+  if (nota >= 80) return { texto: t('dados.avaliacao.muito'), cor: '#66c0f4' }
+  if (nota >= 70) return { texto: t('dados.avaliacao.ligeiramente'), cor: '#66c0f4' }
+  if (nota >= 40) return { texto: t('dados.avaliacao.neutras'), cor: '#b9a074' }
+  return { texto: t('dados.avaliacao.negativas'), cor: '#a34c25' }
 }
 
 // Capa em gradiente gerada a partir do nome (quando não há imagem).

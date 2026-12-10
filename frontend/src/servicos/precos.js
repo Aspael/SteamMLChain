@@ -1,4 +1,5 @@
 // Análise de preço: compara o preço do jogo com os lançamentos mais recentes do mesmo gênero no dataset.
+import { nomeGenero, t } from '@/i18n'
 import { jogosApi } from './api'
 import { JOGOS_DEMO } from './dadosDemo'
 import { formatarPreco } from './moeda'
@@ -39,20 +40,25 @@ export async function analisarPreco(corpo) {
   // Jogos com preço parecido com o seu (±25%, no mínimo ±US$ 3): como foram avaliados?
   const vizinhos = pagos.filter((j) => Math.abs(j.preco - preco) <= Math.max(3, preco * 0.25))
 
-  let veredito
-  if (preco === 0) veredito = { tipo: 'gratis', titulo: 'Jogo gratuito', cor: 'var(--destaque)' }
-  else if (preco < p25) veredito = { tipo: 'abaixo', titulo: 'Abaixo do mercado', cor: 'var(--laranja)' }
-  else if (preco > p75) veredito = { tipo: 'acima', titulo: 'Acima do mercado', cor: 'var(--vermelho)' }
-  else veredito = { tipo: 'dentro', titulo: 'Dentro do mercado', cor: 'var(--verde)' }
+  let tipo
+  if (preco === 0) tipo = 'gratis'
+  else if (preco < p25) tipo = 'abaixo'
+  else if (preco > p75) tipo = 'acima'
+  else tipo = 'dentro'
+  const COR = { gratis: 'var(--destaque)', abaixo: 'var(--laranja)', acima: 'var(--vermelho)', dentro: 'var(--verde)' }
+  // Getter: o título acompanha a troca de idioma mesmo com a análise guardada num ref.
+  const veredito = { tipo, cor: COR[tipo], get titulo() { return t(`precos.veredito.${tipo}`) } }
 
   const maisBaratos = precos.filter((p) => p < preco).length / precos.length // fração que custa menos que você
   const maisCaros = precos.filter((p) => p > preco).length / precos.length // fração que custa mais que você
-  const explicacao = {
-    gratis: `Entre os lançamentos recentes de ${genero || 'todos os gêneros'}, ${pct(jogos.filter((j) => j.preco === 0).length / jogos.length)} são gratuitos. Se você cobrar, a faixa mais comum vai de ${formatarPreco(p25)} a ${formatarPreco(p75)}.`,
-    abaixo: `Seu preço é mais barato que ${pct(maisCaros)} dos lançamentos recentes. Pode atrair compradores, mas talvez você esteja deixando dinheiro na mesa: a faixa mais comum vai de ${formatarPreco(p25)} a ${formatarPreco(p75)}.`,
-    dentro: `Seu preço está na faixa em que fica a metade central dos lançamentos recentes (${formatarPreco(p25)} a ${formatarPreco(p75)}). É um valor que o público desse gênero já está acostumado a pagar.`,
-    acima: `Seu preço é mais caro que ${pct(maisBaratos)} dos lançamentos recentes. Isso pode funcionar se o jogo for grande ou muito polido, mas os jogadores tendem a cobrar mais qualidade, o que costuma pesar nas avaliações.`,
-  }[veredito.tipo]
+  const gratuitos = jogos.filter((j) => j.preco === 0).length / jogos.length
+  const dadosExplicacao = () => ({
+    genero: genero ? nomeGenero(genero) : t('precos.todosGeneros'),
+    gratuitos: pct(gratuitos),
+    pct: pct(tipo === 'abaixo' ? maisCaros : maisBaratos),
+    p25: formatarPreco(p25),
+    p75: formatarPreco(p75),
+  })
 
   return {
     genero,
@@ -67,7 +73,7 @@ export async function analisarPreco(corpo) {
     maximo: quantil(precos, 0.95),
     preco,
     veredito,
-    explicacao,
+    get explicacao() { return t(`precos.explicacao.${tipo}`, dadosExplicacao()) },
     vizinhos: vizinhos.length,
     bemVizinhos: fracaoBem(vizinhos),
     bemGeral: fracaoBem(pagos),
@@ -76,6 +82,6 @@ export async function analisarPreco(corpo) {
 
 export function contextoPreco(a) {
   if (!a) return ''
-  return `Preço vs. ${a.amostra} lançamentos recentes pagos de ${a.genero || 'todos os gêneros'} (${a.anoMin}-${a.anoMax}): 25% = US$ ${a.p25.toFixed(2)}, mediana = US$ ${a.mediana.toFixed(2)}, 75% = US$ ${a.p75.toFixed(2)}. Veredito: ${a.veredito.titulo}.`
+  return `Preço vs. ${a.amostra} lançamentos recentes pagos de ${a.genero || 'todos os gêneros'} (${a.anoMin}-${a.anoMax}): 25% = US$ ${a.p25.toFixed(2)}, mediana = US$ ${a.mediana.toFixed(2)}, 75% = US$ ${a.p75.toFixed(2)}. Veredito: ${{ gratis: 'Jogo gratuito', abaixo: 'Abaixo do mercado', acima: 'Acima do mercado', dentro: 'Dentro do mercado' }[a.veredito.tipo]}.`
     + (a.bemVizinhos !== null ? ` Jogos com preço parecido: ${pct(a.bemVizinhos)} bem avaliados (geral: ${pct(a.bemGeral)}).` : '')
 }
