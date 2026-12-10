@@ -6,7 +6,7 @@ import { rolarAte } from '@/servicos/progresso'
 defineProps({
   titulo: { type: String, required: true },
   trilha: { type: Boolean, default: true },
-  // [{ texto, alvo }]: alvo = id do elemento para onde a etapa rola ao clicar
+  // [{ texto, alvo?, acao? }]: alvo = id do elemento para onde a etapa rola; acao = função (ex.: abrir um pop-up)
   etapas: { type: Array, default: () => [] },
   atual: { type: Number, default: 0 },
   gerando: { type: Boolean, default: false },
@@ -26,7 +26,7 @@ defineProps({
         v-for="(e, i) in etapas" :key="e.texto"
         :class="{ feita: i < atual, atual: i === atual, pendente: i > atual }"
       >
-        <button type="button" :disabled="i > atual" @click="e.alvo && rolarAte(e.alvo)">
+        <button type="button" :disabled="i > atual" @click="e.acao ? e.acao() : e.alvo && rolarAte(e.alvo)">
           <span class="num">{{ i < atual ? '✓' : i + 1 }}</span>
           <span class="texto">{{ e.texto }}</span>
         </button>

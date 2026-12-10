@@ -1,12 +1,16 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import BotaoOrquestrador from '@/componentes/BotaoOrquestrador.vue'
 import CabecalhoFerramenta from '@/componentes/CabecalhoFerramenta.vue'
 import ChatPainel from '@/componentes/ChatPainel.vue'
+import Icone from '@/componentes/Icone.vue'
+import JanelaPopup from '@/componentes/JanelaPopup.vue'
 import MetricasCartoes from '@/componentes/MetricasCartoes.vue'
-import OrquestradorPainel from '@/componentes/OrquestradorPainel.vue'
 import { AGENTES, FERRAMENTAS, estado } from '@/servicos/orquestrador'
 
 const agentes = Object.entries(AGENTES).map(([id, a]) => ({ id, ...a }))
+const orquestrador = ref(null) // BotaoOrquestrador: abre o pop-up do orquestrador
+const popupEquipe = ref(false)
 
 const sugestoes = [
   'Quais RPGs são mais bem avaliados?',
@@ -19,7 +23,7 @@ const sugestoes = [
 // As etapas acompanham a conversa ao vivo.
 const ETAPAS = [
   { texto: 'Faça a pergunta', alvo: 'etapa-chat' },
-  { texto: 'Atlas planeja', alvo: 'etapa-orquestrador' },
+  { texto: 'Atlas planeja', acao: () => orquestrador.value?.abrir() },
   { texto: 'Equipe calcula as métricas', alvo: 'etapa-metricas' },
   { texto: 'Resposta pronta', alvo: 'etapa-chat' },
 ]
@@ -45,6 +49,15 @@ const ROTULO = { trabalhando: 'trabalhando agora', participou: 'já participou',
       o <b :style="{ color: AGENTES.agente_recomendacao.cor }">Nexus</b> recomenda jogos e analisa os números do Scout.
     </CabecalhoFerramenta>
 
+    <div class="barra-acoes">
+      <BotaoOrquestrador ref="orquestrador" />
+      <button type="button" class="botao-pilula" @click="popupEquipe = true">
+        <Icone nome="usuarios" :tamanho="16" />
+        <span class="nome">A equipe</span>
+        <small>{{ agentes.length }} agentes</small>
+      </button>
+    </div>
+
     <div class="layout">
       <ChatPainel id="etapa-chat" class="area-chat" :sugestoes="sugestoes" altura="460px" />
 
@@ -62,10 +75,12 @@ const ROTULO = { trabalhando: 'trabalhando agora', participou: 'já participou',
           </p>
         </div>
 
-        <OrquestradorPainel id="etapa-orquestrador" class="area-orquestrador" />
+      </div>
+    </div>
 
-        <div class="equipe cartao">
-          <div class="titulo-secao">A equipe</div>
+    <JanelaPopup v-model="popupEquipe" titulo="A equipe" icone="usuarios" tamanho="m"
+                 subtitulo="Quem trabalha em cada pergunta e com quais ferramentas">
+        <div class="equipe">
           <article
             v-for="a in agentes" :key="a.id" class="agente"
             :class="situacao(a.id)" :style="{ '--cor': a.cor }"
@@ -83,14 +98,13 @@ const ROTULO = { trabalhando: 'trabalhando agora', participou: 'já participou',
             </div>
           </article>
         </div>
-      </div>
-    </div>
+    </JanelaPopup>
   </section>
 </template>
 
 <style scoped>
-.layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
-.area-chat, .area-orquestrador { scroll-margin-top: 130px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.area-chat { scroll-margin-top: 130px; }
 .coluna { display: flex; flex-direction: column; gap: 1.2rem; min-width: 0; }
 .painel-metricas { padding: 1.2rem; border-top: 2px solid var(--destaque); scroll-margin-top: 130px; }
 .painel-metricas .titulo-secao { display: flex; justify-content: space-between; align-items: baseline; }
@@ -99,7 +113,7 @@ const ROTULO = { trabalhando: 'trabalhando agora', participou: 'já participou',
 .espera.carregando { display: flex; gap: 0.45rem; align-items: center; }
 .espera b { color: var(--texto); }
 .giro { flex: none; width: 12px; height: 12px; border: 2px solid var(--destaque); border-right-color: transparent; border-radius: 50%; animation: girar 0.7s linear infinite; }
-.equipe { padding: 1.2rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.equipe { display: flex; flex-direction: column; gap: 0.5rem; }
 .agente { display: flex; gap: 0.7rem; padding: 0.55rem; border-radius: 3px; border-left: 3px solid transparent; transition: background 0.25s, border-color 0.25s, opacity 0.25s; }
 .agente.trabalhando { background: color-mix(in srgb, var(--cor) 12%, transparent); border-left-color: var(--cor); }
 .agente.participou, .agente.ajudou { border-left-color: color-mix(in srgb, var(--cor) 50%, transparent); }

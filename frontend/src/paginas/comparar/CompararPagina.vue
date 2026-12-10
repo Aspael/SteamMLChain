@@ -1,26 +1,50 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
+import AtalhoPopup from '@/componentes/AtalhoPopup.vue'
+import BotaoOrquestrador from '@/componentes/BotaoOrquestrador.vue'
 import BuscaJogo from '@/componentes/BuscaJogo.vue'
 import CabecalhoFerramenta from '@/componentes/CabecalhoFerramenta.vue'
+import CapaJogo from '@/componentes/CapaJogo.vue'
 import ChatPainel from '@/componentes/ChatPainel.vue'
 import GeneroTag from '@/componentes/GeneroTag.vue'
+import Icone from '@/componentes/Icone.vue'
 import InsightsLista from '@/componentes/InsightsLista.vue'
-import OrquestradorPainel from '@/componentes/OrquestradorPainel.vue'
+import JanelaPopup from '@/componentes/JanelaPopup.vue'
 import ProgressoGeracao from '@/componentes/ProgressoGeracao.vue'
 import { preverAvaliacao } from '@/servicos/api'
 import { GENEROS, JOGOS_DEMO } from '@/servicos/dadosDemo'
 import { contextoComparacao, insightsComparacao, linhasComparacao } from '@/servicos/insights'
 import { AGENTES, estado, executarTarefaDemo, reproduzirPassosDaApi } from '@/servicos/orquestrador'
-import { criarProgresso, esperar, rolarAte, rolarSeEscondido } from '@/servicos/progresso'
+import { criarProgresso, esperar, rolarSeEscondido } from '@/servicos/progresso'
 
 const COR_A = '#66c0f4'
 const COR_B = '#ff8f4d'
 
+// Pop-up aberto: 'a' | 'b' (escolher o jogo) | 'tabela' | 'insights' | 'chat' | null
+const popup = ref(null)
+const abrir = (nome) => { popup.value = nome }
+const aberto = (nome) => computed({
+  get: () => popup.value === nome,
+  set: (v) => { popup.value = v ? nome : null },
+})
+const popupTabela = aberto('tabela')
+const popupInsights = aberto('insights')
+const popupChat = aberto('chat')
+
+// Jogos para escolher com um clique dentro do pop-up de busca.
+const RAPIDOS = JOGOS_DEMO.slice(0, 8)
+function escolher(lado, jogo) {
+  if (!jogo) return
+  if (lado === 'a') jogoA.value = jogo
+  else jogoB.value = jogo
+  popup.value = null
+}
+
 const ETAPAS_PAGINA = [
-  { texto: 'Escolha os jogos', alvo: 'etapa-entrada' },
+  { texto: 'Escolha os jogos', acao: () => abrir(jogoA.value ? 'b' : 'a') },
   { texto: 'Compare', alvo: 'etapa-resultado' },
-  { texto: 'Veja os insights', alvo: 'etapa-analise' },
-  { texto: 'Pergunte no chat', alvo: 'etapa-chat' },
+  { texto: 'Veja os insights', acao: () => abrir('insights') },
+  { texto: 'Pergunte no chat', acao: () => abrir('chat') },
 ]
 const ETAPAS_GERACAO = [
   { id: 'api', texto: 'Enviando os dois jogos para o modelo', dica: 'Se o servidor estava dormindo (plano gratuito), a primeira resposta pode levar até ~50 s.' },
@@ -68,6 +92,8 @@ const previsaoLocal = (j) => ({ probabilidade: Math.min(0.95, Math.max(0.05, 0.3
 const rotuloModelo = (j, prefixo) => (passo) => ({ ...passo, detalhe: `${prefixo} ${j.nome}: ${passo.detalhe}` })
 
 async function comparar() {
+  if (!podeComparar.value || enviando.value) return
+  popup.value = null
   const a = jogoA.value
   const b = jogoB.value
   aviso.value = ''
@@ -166,17 +192,46 @@ const vencedor = computed(() => {
       além da <b>previsão do modelo</b> para o perfil de cada um.
     </CabecalhoFerramenta>
 
+    <div class="barra-acoes">
+      <BotaoOrquestrador />
+      <button type="button" class="botao-pilula" :disabled="!comparado || gerando" @click="abrir('chat')">
+        <Icone nome="chat" :tamanho="16" />
+        <span class="nome">Chat</span>
+        <small>{{ comparado && !gerando ? 'pergunte sobre a comparação' : 'abre após comparar' }}</small>
+      </button>
+    </div>
+
     <div class="layout">
-      <!-- 1. Escolha -->
-      <div id="etapa-entrada" class="area-entrada cartao escolha">
+      <!-- 1. Escolha: cada lado abre o pop-up de busca -->
+      <div id="etapa-entrada" class="cartao bloco escolha">
         <div class="titulo-secao"><span class="num-etapa">1</span> Escolha os jogos</div>
 
-        <BuscaJogo v-model="jogoA" rotulo="Jogo A" :cor="COR_A" />
-        <div class="versus">
-          <span>VS</span>
-          <button v-if="jogoA || jogoB" type="button" class="inverter" title="Trocar A e B" :disabled="enviando" @click="inverter">⇅ inverter</button>
+        <div class="duelo">
+          <button
+            v-for="lado in ['a', 'b']" :key="lado" type="button" class="vaga"
+            :class="{ vazia: !(lado === 'a' ? jogoA : jogoB) }"
+            :style="{ '--cor': lado === 'a' ? COR_A : COR_B, order: lado === 'a' ? 0 : 2 }"
+            :disabled="enviando" @click="abrir(lado)"
+          >
+            <span class="lado-rotulo">Jogo {{ lado.toUpperCase() }}</span>
+            <template v-if="lado === 'a' ? jogoA : jogoB">
+              <CapaJogo :jogo="lado === 'a' ? jogoA : jogoB" />
+              <strong>{{ (lado === 'a' ? jogoA : jogoB).nome }}</strong>
+              <small>{{ (lado === 'a' ? jogoA : jogoB).ano }} · {{ (lado === 'a' ? jogoA : jogoB).avaliacao }}% positivas</small>
+              <span class="trocar">Trocar jogo</span>
+            </template>
+            <template v-else>
+              <span class="mais">+</span>
+              <strong>Escolher jogo</strong>
+              <small>Clique para buscar</small>
+            </template>
+          </button>
+
+          <div class="versus">
+            <span>VS</span>
+            <button v-if="jogoA || jogoB" type="button" class="inverter" title="Trocar A e B" :disabled="enviando" @click="inverter">⇄</button>
+          </div>
         </div>
-        <BuscaJogo v-model="jogoB" rotulo="Jogo B" :cor="COR_B" />
 
         <p v-if="mesmoJogo" class="aviso">Escolha dois jogos diferentes.</p>
         <div class="botoes">
@@ -188,8 +243,8 @@ const vencedor = computed(() => {
         </div>
       </div>
 
-      <!-- 2. Resultado -->
-      <div id="etapa-resultado" ref="painelResultado" class="area-resultado cartao resultado" :class="{ novo: destacar }">
+      <!-- 2. Resultado: placar aqui; tabela, insights e chat em pop-ups -->
+      <div id="etapa-resultado" ref="painelResultado" class="cartao bloco resultado" :class="{ novo: destacar }">
         <div class="titulo-secao"><span class="num-etapa">2</span> Resultado</div>
         <p v-if="aviso" class="aviso">{{ aviso }}</p>
 
@@ -208,8 +263,8 @@ const vencedor = computed(() => {
         <ProgressoGeracao v-if="gerando" :etapas="ETAPAS_GERACAO" :progresso="progresso.estado" class="progresso-topo" />
 
         <div v-if="gerando && !comparado" class="esqueleto">
-          <span class="gerando-rotulo">A tabela aparece aqui assim que os agentes terminarem...</span>
-          <div class="linha-fake alta" /><div class="linha-fake" /><div class="linha-fake" /><div class="linha-fake media" />
+          <span class="gerando-rotulo">O placar aparece aqui assim que os agentes terminarem...</span>
+          <div class="linha-fake alta" /><div class="linha-fake" /><div class="linha-fake media" />
         </div>
 
         <template v-if="comparado">
@@ -231,87 +286,113 @@ const vencedor = computed(() => {
             </div>
           </div>
 
-          <table class="entra" style="--i: 1">
-            <thead>
-              <tr><th>Métrica</th><th :style="{ color: COR_A }">A</th><th :style="{ color: COR_B }">B</th></tr>
-            </thead>
-            <tbody>
-              <tr v-for="l in linhas" :key="l.nome">
-                <td class="metrica">{{ l.nome }}<small v-if="l.dica">{{ l.dica }}</small></td>
-                <td :class="{ vence: l.melhor === 'a' }" :style="{ '--cor': COR_A }">{{ l.a }}</td>
-                <td :class="{ vence: l.melhor === 'b' }" :style="{ '--cor': COR_B }">{{ l.b }}</td>
-              </tr>
-              <tr>
-                <td class="metrica">Gêneros<small>destacados = em comum</small></td>
-                <td><div class="generos"><GeneroTag v-for="g in comparado.a.generos" :key="g" :genero="g" :class="{ comum: comparado.b.generos.includes(g) }" /></div></td>
-                <td><div class="generos"><GeneroTag v-for="g in comparado.b.generos" :key="g" :genero="g" :class="{ comum: comparado.a.generos.includes(g) }" /></div></td>
-              </tr>
-            </tbody>
-          </table>
-          <p class="nota">
-            A previsão do modelo usa só o perfil (gêneros, preço, plataformas, ano). Idade, conquistas e multiplayer
-            não estão na ficha e entram como valores neutros.
-          </p>
-
-          <div v-if="!gerando" class="aviso-pronto">
-            <strong>✓ Comparação pronta: insights e chat gerados abaixo</strong>
-            <button type="button" class="btn" @click="rolarAte('etapa-analise')">Ver insights ↓</button>
+          <div class="subtitulo">Detalhes <small>clique para abrir</small></div>
+          <div class="atalhos">
+            <AtalhoPopup icone="balanca" titulo="Tabela lado a lado" :texto="`${linhas.length + 1} métricas comparadas`" @abrir="abrir('tabela')" />
+            <AtalhoPopup icone="lampada" titulo="Insights" cor="#f5a623" :texto="`${insights.length} pontos sobre a comparação`" :carregando="gerando" @abrir="abrir('insights')" />
           </div>
         </template>
       </div>
-
-      <OrquestradorPainel class="area-orquestrador" recolhivel :aberto-inicial="false" />
     </div>
 
-    <template v-if="comparado">
-      <h2 id="etapa-analise" class="secao">
-        <span class="num-etapa">3</span> Insights da comparação
-        <small v-if="gerando">gerando...</small>
-      </h2>
-      <div v-if="gerando" class="cartao esqueleto">
-        <span class="gerando-rotulo">Montando os insights...</span>
-        <div class="linha-fake alta" /><div class="linha-fake alta" /><div class="linha-fake media" />
+    <!-- Pop-ups: escolher o jogo A ou B -->
+    <JanelaPopup
+      v-for="lado in ['a', 'b']" :key="'popup-' + lado"
+      :model-value="popup === lado"
+      :titulo="`Escolher o jogo ${lado.toUpperCase()}`" icone="busca" :cor="lado === 'a' ? COR_A : COR_B" tamanho="m"
+      subtitulo="Busque qualquer jogo do dataset pelo nome"
+      @update:model-value="(v) => (popup = v ? lado : null)"
+    >
+      <div class="escolher">
+        <BuscaJogo :model-value="null" :rotulo="`Jogo ${lado.toUpperCase()}`" :cor="lado === 'a' ? COR_A : COR_B" @update:model-value="(j) => escolher(lado, j)" />
+        <div class="rapidos">
+          <span>Ou escolha um destes:</span>
+          <div class="rapidos-grade">
+            <button v-for="j in RAPIDOS" :key="j.id" type="button" class="rapido" @click="escolher(lado, j)">
+              <CapaJogo :jogo="j" />
+              <small>{{ j.nome }}</small>
+            </button>
+          </div>
+        </div>
       </div>
-      <div v-else class="cartao bloco entra" :class="{ novo: destacar }">
-        <InsightsLista :itens="insights" />
-      </div>
+    </JanelaPopup>
 
-      <h2 id="etapa-chat" class="secao"><span class="num-etapa">4</span> Pergunte sobre a comparação</h2>
-      <ChatPainel
-        v-if="!gerando"
-        titulo="Chat com os agentes"
-        descricao="Os agentes recebem as métricas dos dois jogos junto com a pergunta."
-        :boas-vindas="`Comparei ${comparado.a.nome} e ${comparado.b.nome}. O que você quer saber?`"
-        :sugestoes="sugestoesChat"
-        :contexto="contexto"
-        altura="320px"
-        class="entra" :class="{ novo: destacar }" style="--i: 1"
-      />
-      <div v-else class="cartao esqueleto">
-        <span class="gerando-rotulo">O chat abre quando a comparação terminar...</span>
-        <div class="linha-fake alta" /><div class="linha-fake media" />
-      </div>
+    <template v-if="comparado">
+      <!-- Pop-up: tabela -->
+      <JanelaPopup v-model="popupTabela" titulo="Tabela lado a lado" icone="balanca" tamanho="g"
+                   :subtitulo="`${comparado.a.nome} × ${comparado.b.nome}`">
+        <table>
+          <thead>
+            <tr><th>Métrica</th><th :style="{ color: COR_A }">A · {{ comparado.a.nome }}</th><th :style="{ color: COR_B }">B · {{ comparado.b.nome }}</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="l in linhas" :key="l.nome">
+              <td class="metrica">{{ l.nome }}<small v-if="l.dica">{{ l.dica }}</small></td>
+              <td :class="{ vence: l.melhor === 'a' }" :style="{ '--cor': COR_A }">{{ l.a }}</td>
+              <td :class="{ vence: l.melhor === 'b' }" :style="{ '--cor': COR_B }">{{ l.b }}</td>
+            </tr>
+            <tr>
+              <td class="metrica">Gêneros<small>destacados = em comum</small></td>
+              <td><div class="generos"><GeneroTag v-for="g in comparado.a.generos" :key="g" :genero="g" :class="{ comum: comparado.b.generos.includes(g) }" /></div></td>
+              <td><div class="generos"><GeneroTag v-for="g in comparado.b.generos" :key="g" :genero="g" :class="{ comum: comparado.a.generos.includes(g) }" /></div></td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="nota">
+          A previsão do modelo usa só o perfil (gêneros, preço, plataformas, ano). Idade, conquistas e multiplayer
+          não estão na ficha e entram como valores neutros.
+        </p>
+      </JanelaPopup>
+
+      <!-- Pop-up: insights -->
+      <JanelaPopup v-model="popupInsights" titulo="Insights da comparação" icone="lampada" cor="#f5a623" tamanho="m"
+                   subtitulo="A comparação explicada em linguagem simples">
+        <InsightsLista :itens="insights" />
+      </JanelaPopup>
+
+      <!-- Pop-up: chat -->
+      <JanelaPopup v-model="popupChat" titulo="Pergunte sobre a comparação" icone="chat" cor="#a4d007" tamanho="g"
+                   subtitulo="Os agentes recebem as métricas dos dois jogos junto com a pergunta">
+        <ChatPainel
+          v-if="!gerando"
+          titulo="Chat com os agentes"
+          :boas-vindas="`Comparei ${comparado.a.nome} e ${comparado.b.nome}. O que você quer saber?`"
+          :sugestoes="sugestoesChat"
+          :contexto="contexto"
+          altura="360px"
+          class="sem-moldura"
+        />
+      </JanelaPopup>
     </template>
   </section>
 </template>
 
 <style scoped>
-/* Desktop: escolha | resultado, orquestrador embaixo da escolha. Celular: escolha, resultado, orquestrador. */
-.layout {
-  display: grid; gap: 1.5rem; align-items: start;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-  grid-template-rows: auto 1fr;
-  grid-template-areas: 'entrada resultado' 'orquestrador resultado';
-}
-.area-entrada { grid-area: entrada; scroll-margin-top: 130px; }
-.area-resultado { grid-area: resultado; scroll-margin-top: 130px; }
-.area-orquestrador { grid-area: orquestrador; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.bloco { padding: 1.2rem; scroll-margin-top: 130px; }
 
-.escolha, .resultado, .bloco { padding: 1.2rem; }
-.versus { position: relative; display: flex; align-items: center; justify-content: center; gap: 0.6rem; margin: 0.9rem 0; }
-.versus::before, .versus::after { content: ''; flex: 1; height: 1px; background: var(--borda); }
-.versus span { font-weight: 700; font-size: 0.95rem; color: var(--texto-fraco); letter-spacing: 0.15em; }
-.inverter { background: none; border: 1px solid #3d4f63; color: var(--texto-fraco); border-radius: 2px; padding: 0.15rem 0.5rem; font-size: 0.7rem; cursor: pointer; }
+/* Escolha */
+.duelo { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 0.7rem; }
+.vaga {
+  display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 0.7rem; cursor: pointer; text-align: center; min-width: 0;
+  color: var(--texto); background: rgba(0, 0, 0, 0.3); border: 1px solid var(--cor); border-radius: 5px;
+  transition: transform 0.15s, box-shadow 0.15s; animation: entrar 0.35s ease-out both;
+}
+.vaga:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), 0 0 16px color-mix(in srgb, var(--cor) 30%, transparent); }
+.vaga:disabled { cursor: default; }
+.vaga.vazia { border-style: dashed; justify-content: center; min-height: 190px; background: color-mix(in srgb, var(--cor) 5%, rgba(0, 0, 0, 0.3)); }
+.lado-rotulo { align-self: flex-start; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: var(--cor); }
+.vaga :deep(.capa) { width: 100%; border-radius: 3px; }
+.vaga strong { color: #fff; font-weight: 600; font-size: 0.92rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vaga small { font-size: 0.72rem; color: var(--texto-fraco); }
+.mais {
+  display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; font-size: 1.6rem; line-height: 1;
+  color: var(--cor); border: 2px dashed var(--cor);
+}
+.trocar { margin-top: 0.2rem; font-size: 0.7rem; color: var(--cor); text-transform: uppercase; letter-spacing: 0.08em; }
+.versus { order: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; }
+.versus span { font-weight: 700; font-size: 1rem; color: var(--texto-fraco); letter-spacing: 0.12em; }
+.inverter { width: 30px; height: 30px; border-radius: 50%; background: rgba(0, 0, 0, 0.3); border: 1px solid #3d4f63; color: var(--texto-fraco); cursor: pointer; font-size: 0.9rem; }
 .inverter:hover:not(:disabled) { border-color: var(--destaque); color: var(--destaque); }
 .botoes { display: flex; gap: 0.7rem; margin-top: 1.1rem; }
 .grande { flex: 1; display: flex; justify-content: center; align-items: center; gap: 0.5rem; padding: 0.8rem; font-size: 1rem; }
@@ -319,25 +400,40 @@ const vencedor = computed(() => {
 .aviso { margin: 0.8rem 0 0; padding: 0.55rem 0.8rem; font-size: 0.85rem; background: rgba(245, 166, 35, 0.1); border-left: 3px solid var(--laranja); border-radius: 2px; }
 .resultado .aviso { margin: 0 0 0.9rem; }
 
+/* Pop-up de escolha */
+.escolher { display: flex; flex-direction: column; gap: 1.2rem; min-height: 300px; }
+.rapidos > span { display: block; margin-bottom: 0.5rem; font-size: 0.75rem; color: var(--texto-fraco); }
+.rapidos-grade { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+.rapido {
+  display: flex; flex-direction: column; gap: 0.3rem; padding: 0; overflow: hidden; cursor: pointer; text-align: left;
+  background: rgba(0, 0, 0, 0.3); border: 1px solid var(--borda); border-radius: 4px; color: var(--texto); transition: all 0.15s;
+}
+.rapido:hover { border-color: var(--destaque); transform: translateY(-2px); }
+.rapido small { padding: 0 0.45rem 0.4rem; font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Resultado */
 .vazio { color: var(--texto-fraco); font-size: 0.88rem; }
 .vazio > p { margin: 0 0 0.7rem; }
 .vazio b { color: var(--texto); }
 .progresso-topo { margin-bottom: 1.1rem; }
 .resultado .esqueleto { padding: 0.4rem 0 0; }
+.subtitulo { display: flex; align-items: baseline; gap: 0.5rem; margin: 0 0 0.6rem; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--texto-fraco); }
+.subtitulo small { font-size: 0.66rem; text-transform: none; letter-spacing: 0; opacity: 0.8; }
 
-.placar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.6rem; margin-bottom: 1rem; padding: 0.8rem; background: rgba(0, 0, 0, 0.3); border-radius: 3px; }
+.placar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.6rem; margin-bottom: 1.1rem; padding: 0.9rem; background: rgba(0, 0, 0, 0.3); border-radius: 3px; }
 .lado { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; border-left: 3px solid var(--cor); padding-left: 0.6rem; }
 .lado.direita { text-align: right; border-left: none; border-right: 3px solid var(--cor); padding: 0 0.6rem 0 0; }
 .lado small { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--cor); }
 .lado strong { color: #fff; font-weight: 600; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lado b { font-size: 1.8rem; line-height: 1.1; color: var(--cor); }
+.lado b { font-size: 2rem; line-height: 1.1; color: var(--cor); }
 .meio { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; text-align: center; }
 .meio small { color: var(--texto-fraco); font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.1em; }
 .meio span { font-size: 0.8rem; font-weight: 600; color: var(--texto); }
 
-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-th { text-align: left; font-size: 0.72rem; letter-spacing: 0.1em; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--borda); }
-td { padding: 0.5rem; border-bottom: 1px solid rgba(42, 63, 85, 0.5); vertical-align: middle; }
+/* Tabela (no pop-up) */
+table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+th { text-align: left; font-size: 0.72rem; letter-spacing: 0.06em; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--borda); }
+td { padding: 0.55rem 0.5rem; border-bottom: 1px solid rgba(42, 63, 85, 0.5); vertical-align: middle; }
 td.metrica { color: var(--texto-fraco); white-space: nowrap; }
 td.metrica small { display: block; font-size: 0.66rem; opacity: 0.75; }
 td.vence { color: var(--cor); font-weight: 600; background: color-mix(in srgb, var(--cor) 8%, transparent); }
@@ -345,12 +441,15 @@ td.vence { color: var(--cor); font-weight: 600; background: color-mix(in srgb, v
 .generos .tag:not(.comum) { opacity: 0.55; }
 .nota { margin: 0.9rem 0 0; font-size: 0.72rem; color: var(--texto-fraco); line-height: 1.4; }
 
+.cartao.sem-moldura { background: none; border: none; box-shadow: none; padding: 0; }
+
 @keyframes gira { to { transform: rotate(360deg); } }
 
 @media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; grid-template-rows: none; grid-template-areas: 'entrada' 'resultado' 'orquestrador'; }
+  .layout { grid-template-columns: 1fr; }
 }
-@media (max-width: 480px) {
+@media (max-width: 520px) {
+  .rapidos-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .placar { grid-template-columns: 1fr 1fr; }
   .meio { grid-column: 1 / -1; order: 3; }
   td.metrica { white-space: normal; }
