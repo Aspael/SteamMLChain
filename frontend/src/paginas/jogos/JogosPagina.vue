@@ -175,7 +175,7 @@ const ds = computed(() => sobre.value?.dataset)
                 {{ fmt(ds.filtros[ds.filtros.length - 1].removidos) }} saíram só por ter poucas avaliações.
               </p>
               <p>
-                <b>Avaliação</b> = % de avaliações positivas. <b>Preço</b> = preço em dólar (US$) na data da coleta; quem lança o jogo pode definir outro preço em cada país.
+                <b>Avaliação</b> = % de avaliações positivas. <b>Preço</b> = preço base em dólar (US$) na data da coleta. Na Steam o preço em dólar é obrigatório (moeda âncora); para o real e as outras moedas a Steam sugere um valor automaticamente, que o desenvolvedor pode trocar manualmente.
               </p>
               <p>
                 <b>Como chega aqui:</b> a API (no Render) baixa o arquivo da release ao iniciar, guarda na memória e
