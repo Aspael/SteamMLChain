@@ -8,7 +8,6 @@ import bandeiraBr from '@/assets/bandeiras/br.webp'
 import bandeiraUs from '@/assets/bandeiras/us.webp'
 import Icone from '@/componentes/Icone.vue'
 import JanelaPopup from '@/componentes/JanelaPopup.vue'
-import MoedaInfo from '@/componentes/MoedaInfo.vue'
 import StatusApi from '@/componentes/StatusApi.vue'
 import { definirIdioma } from '@/i18n'
 import { conexao, iniciarConexao } from '@/servicos/conexao'
@@ -55,13 +54,6 @@ onMounted(iniciarConexao)
       <p class="ajuda">{{ t('config.conexoesAjuda') }}</p>
     </section>
 
-    <section class="secao-config">
-      <h3>{{ t('config.precos') }}</h3>
-      <div class="preco">
-        <span>{{ t('config.precosTexto') }}</span>
-        <MoedaInfo />
-      </div>
-    </section>
   </JanelaPopup>
 </template>
 
@@ -88,5 +80,4 @@ h3 { margin-bottom: 0.6rem; font-size: 0.72rem; text-transform: uppercase; lette
 .idioma:hover { border-color: var(--destaque); }
 .idioma.ativo { border-color: var(--destaque); background: rgba(102, 192, 244, 0.14); box-shadow: 0 0 0 1px var(--destaque); }
 .idioma.ativo span { color: #fff; }
-.preco { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; }
 </style>

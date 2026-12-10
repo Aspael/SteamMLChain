@@ -1,5 +1,5 @@
 <script setup>
-// Ícone "i" que explica por que os preços estão em dólar
+// Botão "$" (ao lado do "i" em Explorar jogos) que explica por que os preços estão em dólar
 // e como a Steam define o preço nas outras moedas (como o real).
 // Os textos são nossos (i18n/*/moeda.js), por isso podem ir com v-html.
 import { useI18n } from 'vue-i18n'
@@ -9,7 +9,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <InfoBotao :titulo="t('moeda.titulo')" lado="cima" class="moeda-info">
+  <InfoBotao :titulo="t('moeda.titulo')" simbolo="$" class="moeda-info">
     <p v-html="t('moeda.p1')" />
     <p><b>{{ t('moeda.comoFica') }}</b></p>
     <ul>
@@ -22,6 +22,5 @@ const { t } = useI18n()
 </template>
 
 <style scoped>
-/* Abre para cima e alinhado à direita: no fim do pop-up de Configurações não é cortado. */
-.moeda-info :deep(.balao) { width: min(380px, 80vw); left: auto; right: -8px; transform: none; }
+.moeda-info :deep(.balao) { width: min(380px, 80vw); }
 </style>

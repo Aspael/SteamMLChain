@@ -2,12 +2,10 @@
 export default {
   botao: 'Settings',
   titulo: 'Settings',
-  subtitulo: 'Language, connections and prices',
+  subtitulo: 'Language and connections',
   idioma: 'Language',
   idiomaAjuda: 'Changes the site texts and the language of the agents\' answers.',
   conexoes: 'Connections',
   conexoesAjuda: 'Click a connection to test it again.',
-  precos: 'Prices',
-  precosTexto: 'Dataset prices are in US dollars (US$).',
   alerta: 'A connection is down',
 }

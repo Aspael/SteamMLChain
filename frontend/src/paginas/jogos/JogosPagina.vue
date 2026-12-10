@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import CapaJogo from '@/componentes/CapaJogo.vue'
 import GeneroTag from '@/componentes/GeneroTag.vue'
 import InfoBotao from '@/componentes/InfoBotao.vue'
+import MoedaInfo from '@/componentes/MoedaInfo.vue'
 import Paginacao from '@/componentes/Paginacao.vue'
 import { jogosApi, sobreDados } from '@/servicos/api'
 import { formatarNumero, nomeGenero } from '@/i18n'
@@ -180,6 +181,7 @@ const ds = computed(() => sobre.value?.dataset)
               <p>{{ t('jogos.demo2') }}</p>
             </template>
           </InfoBotao>
+          <MoedaInfo />
         </h1>
       </div>
     </header>
