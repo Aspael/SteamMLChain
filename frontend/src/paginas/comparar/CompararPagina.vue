@@ -20,7 +20,7 @@ import { criarProgresso, esperar, rolarSeEscondido } from '@/servicos/progresso'
 const COR_A = '#66c0f4'
 const COR_B = '#ff8f4d'
 
-// Pop-up aberto: 'a' | 'b' (escolher o jogo) | 'tabela' | 'insights' | 'chat' | null
+// Pop-up aberto: 'a' | 'b' (escolher o jogo) | 'tabela' | 'insights' | null
 const popup = ref(null)
 const abrir = (nome) => { popup.value = nome }
 const aberto = (nome) => computed({
@@ -29,7 +29,10 @@ const aberto = (nome) => computed({
 })
 const popupTabela = aberto('tabela')
 const popupInsights = aberto('insights')
-const popupChat = aberto('chat')
+// O chat é independente dos outros pop-ups: pode ficar minimizado enquanto eles abrem.
+const popupChat = ref(false)
+const janelaChat = ref(null)
+const abrirChat = () => { popupChat.value = true; janelaChat.value?.restaurar() }
 
 // Jogos para escolher com um clique dentro do pop-up de busca.
 const RAPIDOS = JOGOS_DEMO.slice(0, 8)
@@ -44,7 +47,7 @@ const ETAPAS_PAGINA = [
   { texto: 'Escolha os jogos', acao: () => abrir(jogoA.value ? 'b' : 'a') },
   { texto: 'Compare', alvo: 'etapa-resultado' },
   { texto: 'Veja os insights', acao: () => abrir('insights') },
-  { texto: 'Pergunte no chat', acao: () => abrir('chat') },
+  { texto: 'Pergunte no chat', acao: () => abrirChat() },
 ]
 const ETAPAS_GERACAO = [
   { id: 'api', texto: 'Enviando os dois jogos para o modelo', dica: 'Se o servidor estava dormindo (plano gratuito), a primeira resposta pode levar até ~50 s.' },
@@ -94,6 +97,7 @@ const rotuloModelo = (j, prefixo) => (passo) => ({ ...passo, detalhe: `${prefixo
 async function comparar() {
   if (!podeComparar.value || enviando.value) return
   popup.value = null
+  popupChat.value = false
   const a = jogoA.value
   const b = jogoB.value
   aviso.value = ''
@@ -194,7 +198,7 @@ const vencedor = computed(() => {
 
     <div class="barra-acoes">
       <BotaoOrquestrador />
-      <button type="button" class="botao-pilula" :disabled="!comparado || gerando" @click="abrir('chat')">
+      <button type="button" class="botao-pilula" :disabled="!comparado || gerando" @click="abrirChat()">
         <Icone nome="chat" :tamanho="16" />
         <span class="nome">Chat</span>
         <small>{{ comparado && !gerando ? 'pergunte sobre a comparação' : 'abre após comparar' }}</small>
@@ -299,7 +303,7 @@ const vencedor = computed(() => {
     <JanelaPopup
       v-for="lado in ['a', 'b']" :key="'popup-' + lado"
       :model-value="popup === lado"
-      :titulo="`Escolher o jogo ${lado.toUpperCase()}`" icone="busca" :cor="lado === 'a' ? COR_A : COR_B" tamanho="m"
+      :titulo="`Escolher o jogo ${lado.toUpperCase()}`" :cor="lado === 'a' ? COR_A : COR_B" tamanho="m"
       subtitulo="Busque qualquer jogo do dataset pelo nome"
       @update:model-value="(v) => (popup = v ? lado : null)"
     >
@@ -319,7 +323,7 @@ const vencedor = computed(() => {
 
     <template v-if="comparado">
       <!-- Pop-up: tabela -->
-      <JanelaPopup v-model="popupTabela" titulo="Tabela lado a lado" icone="balanca" tamanho="g"
+      <JanelaPopup v-model="popupTabela" titulo="Tabela lado a lado" tamanho="g"
                    :subtitulo="`${comparado.a.nome} × ${comparado.b.nome}`">
         <table>
           <thead>
@@ -345,13 +349,13 @@ const vencedor = computed(() => {
       </JanelaPopup>
 
       <!-- Pop-up: insights -->
-      <JanelaPopup v-model="popupInsights" titulo="Insights da comparação" icone="lampada" cor="#f5a623" tamanho="m"
+      <JanelaPopup v-model="popupInsights" titulo="Insights da comparação" cor="#f5a623" tamanho="m"
                    subtitulo="A comparação explicada em linguagem simples">
         <InsightsLista :itens="insights" />
       </JanelaPopup>
 
       <!-- Pop-up: chat -->
-      <JanelaPopup v-model="popupChat" titulo="Pergunte sobre a comparação" icone="chat" cor="#a4d007" tamanho="g"
+      <JanelaPopup ref="janelaChat" v-model="popupChat" titulo="Pergunte sobre a comparação" minimizavel cor="#a4d007" tamanho="g"
                    subtitulo="Os agentes recebem as métricas dos dois jogos junto com a pergunta">
         <ChatPainel
           v-if="!gerando"

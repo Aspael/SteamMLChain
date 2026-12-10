@@ -13,6 +13,8 @@ const agentes = Object.entries(AGENTES).map(([id, a]) => ({ id, ...a }))
 const orquestrador = ref(null) // BotaoOrquestrador: abre o pop-up do orquestrador
 const popupEquipe = ref(false)
 const popupChat = ref(false)
+const janelaChat = ref(null)
+const abrirChat = () => { popupChat.value = true; janelaChat.value?.restaurar() } // restaura se estiver minimizado
 const popupMetricas = ref(false)
 
 const sugestoes = [
@@ -25,10 +27,10 @@ const sugestoes = [
 
 // As etapas acompanham a conversa ao vivo.
 const ETAPAS = [
-  { texto: 'Faça a pergunta', acao: () => { popupChat.value = true } },
+  { texto: 'Faça a pergunta', acao: abrirChat },
   { texto: 'Atlas planeja', acao: () => orquestrador.value?.abrir() },
   { texto: 'Equipe calcula as métricas', acao: () => { popupMetricas.value = true } },
-  { texto: 'Resposta pronta', acao: () => { popupChat.value = true } },
+  { texto: 'Resposta pronta', acao: abrirChat },
 ]
 const etapaAtual = computed(() => {
   if (estado.rodando) return estado.visitados.some((a) => a !== 'agente_supervisor') ? 2 : 1
@@ -71,7 +73,7 @@ const ROTULO = { trabalhando: 'trabalhando agora', participou: 'já participou',
 
     <!-- Cada parte abre no seu pop-up -->
     <div class="portas">
-      <button type="button" class="porta cartao" :class="{ ativo: estado.rodando }" style="--cor: #a4d007" @click="popupChat = true">
+      <button type="button" class="porta cartao" :class="{ ativo: estado.rodando }" style="--cor: #a4d007" @click="abrirChat">
         <span class="icone-porta"><span v-if="estado.rodando" class="giro" /><Icone v-else nome="chat" :tamanho="26" /></span>
         <strong>Conversa com os agentes</strong>
         <small>{{ statusChat }}</small>
@@ -85,12 +87,12 @@ const ROTULO = { trabalhando: 'trabalhando agora', participou: 'já participou',
       </button>
     </div>
 
-    <JanelaPopup v-model="popupChat" titulo="Conversa com os agentes" icone="chat" cor="#a4d007" tamanho="g"
+    <JanelaPopup ref="janelaChat" v-model="popupChat" titulo="Conversa com os agentes" minimizavel cor="#a4d007" tamanho="g"
                  subtitulo="O Atlas chama o agente certo para cada pergunta">
       <ChatPainel :sugestoes="sugestoes" altura="420px" class="sem-moldura" />
     </JanelaPopup>
 
-    <JanelaPopup v-model="popupMetricas" titulo="Métricas e dados" icone="calculadora" tamanho="g"
+    <JanelaPopup v-model="popupMetricas" titulo="Métricas e dados" tamanho="g"
                  :subtitulo="totalMetricas ? `${totalMetricas} números calculados direto do dataset e do modelo` : 'Direto do dataset e do modelo'">
       <MetricasCartoes v-if="estado.metricas.length" :grupos="estado.metricas" />
       <p v-else-if="estado.rodando" class="espera carregando"><span class="giro" /> Os agentes estão calculando os números...</p>
@@ -100,7 +102,7 @@ const ROTULO = { trabalhando: 'trabalhando agora', participou: 'já participou',
       </p>
     </JanelaPopup>
 
-    <JanelaPopup v-model="popupEquipe" titulo="A equipe" icone="usuarios" tamanho="m"
+    <JanelaPopup v-model="popupEquipe" titulo="A equipe" tamanho="m"
                  subtitulo="Quem trabalha em cada pergunta e com quais ferramentas">
         <template #info>
           <InfoBotao titulo="Como a equipe trabalha">

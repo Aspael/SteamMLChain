@@ -26,7 +26,7 @@ const TEXTO = { executando: 'trabalhando agora', erro: 'parou com erro', conclui
   </button>
 
   <JanelaPopup
-    v-model="aberto" titulo="Orquestrador" icone="rede" tamanho="m"
+    v-model="aberto" titulo="Orquestrador" tamanho="m"
     subtitulo="Quais agentes e funções trabalharam no pedido, passo a passo"
   >
     <OrquestradorPainel class="painel-popup" />
