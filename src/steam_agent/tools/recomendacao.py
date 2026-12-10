@@ -4,12 +4,14 @@ from langchain_core.tools import tool
 
 from steam_agent.data import catalogo
 from steam_agent.orchestrator.eventos import emitir
+from steam_agent.prompts.isolamento import ferramenta_isolada
 from steam_agent.tools import recursos_prontos
 
 AGENTE = "agente_recomendacao"
 
 
 @tool
+@ferramenta_isolada  # saída limpa, checada (injeção indireta) e marcada como dado
 def buscar_similares(nome_jogo: str, limite: int = 5) -> dict:
     """Encontra jogos parecidos com um jogo de referência (gêneros/tags em comum, preço e avaliação).
 

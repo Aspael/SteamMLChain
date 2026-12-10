@@ -105,3 +105,58 @@ input:focus, select:focus, textarea:focus { border-color: var(--destaque); }
 ::-webkit-scrollbar-track { background: #0e141b; }
 ::-webkit-scrollbar-thumb { background: #3d4f63; border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--destaque); }
+
+/* ---------- Padrão das ferramentas ---------- */
+
+/* Título de seção numerado (acompanha as etapas do cabeçalho) */
+.secao { display: flex; align-items: center; gap: 0.6rem; margin: 2.2rem 0 1rem; font-size: 1.15rem; scroll-margin-top: 130px; }
+.secao small { font-size: 0.8rem; color: var(--texto-fraco); }
+.num-etapa {
+  display: inline-grid; place-items: center; flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%;
+  font-size: 0.8rem; font-weight: 700; color: #fff; background: var(--destaque-escuro);
+}
+.titulo-secao .num-etapa { width: 20px; height: 20px; font-size: 0.7rem; }
+
+/* Esqueleto: card que ainda está sendo gerado */
+.esqueleto { position: relative; overflow: hidden; padding: 1.2rem; }
+.esqueleto .linha-fake { height: 10px; margin: 0.7rem 0; border-radius: 5px; background: rgba(255, 255, 255, 0.06); }
+.esqueleto .linha-fake.curta { width: 45%; }
+.esqueleto .linha-fake.media { width: 70%; }
+.esqueleto .linha-fake.alta { height: 46px; }
+.esqueleto::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(102, 192, 244, 0.07) 50%, transparent 70%);
+  animation: varrer 1.3s linear infinite;
+}
+.esqueleto .gerando-rotulo { display: flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; color: var(--destaque); }
+.esqueleto .gerando-rotulo::before {
+  content: ''; width: 10px; height: 10px; border: 2px solid var(--destaque); border-right-color: transparent;
+  border-radius: 50%; animation: girar 0.7s linear infinite;
+}
+
+/* Card recém-gerado: entra em sequência (--i) e ganha o selo NOVO por alguns segundos */
+.entra { animation: entrar 0.45s ease-out both; animation-delay: calc(var(--i, 0) * 140ms); }
+.cartao.novo { position: relative; box-shadow: 0 0 0 1px var(--destaque), 0 0 22px rgba(102, 192, 244, 0.25); transition: box-shadow 1s; }
+.cartao.novo::before {
+  content: 'NOVO'; position: absolute; top: -9px; right: 12px; z-index: 2;
+  padding: 0.1rem 0.45rem; border-radius: 2px; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.12em;
+  color: #0e141b; background: var(--destaque);
+}
+
+/* Aviso de "pronto" com atalho para os cards gerados */
+.aviso-pronto {
+  display: flex; align-items: center; gap: 0.7rem; margin-top: 1rem; padding: 0.7rem 0.9rem;
+  border-radius: 3px; background: rgba(164, 208, 7, 0.1); border: 1px solid rgba(164, 208, 7, 0.35);
+  font-size: 0.86rem; animation: entrar 0.4s ease-out both;
+}
+.aviso-pronto strong { color: #d6e6b0; font-weight: 600; }
+.aviso-pronto .btn { margin-left: auto; padding: 0.4rem 0.8rem; font-size: 0.82rem; white-space: nowrap; }
+
+/* "O que você vai receber": estado vazio dos resultados */
+.previa { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.previa li { display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.7rem; font-size: 0.8rem; border: 1px dashed #3d4f63; border-radius: 3px; color: var(--texto-fraco); }
+.previa li::before { content: ''; width: 8px; height: 8px; flex-shrink: 0; border-radius: 2px; background: #3d4f63; }
+
+@keyframes entrar { from { opacity: 0; transform: translateY(10px); } }
+@keyframes varrer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes girar { to { transform: rotate(360deg); } }

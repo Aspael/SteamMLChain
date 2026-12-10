@@ -4,12 +4,14 @@ from langchain_core.tools import tool
 
 from steam_agent.data.previsao import DescricaoJogo, prever
 from steam_agent.orchestrator.eventos import emitir
+from steam_agent.prompts.isolamento import ferramenta_isolada
 from steam_agent.tools import recursos_prontos
 
 AGENTE = "agente_modelo"
 
 
 @tool
+@ferramenta_isolada  # saída limpa, checada (injeção indireta) e marcada como dado
 def prever_bem_avaliado(
     generos: list[str],
     preco: float = 9.99,

@@ -4,6 +4,8 @@ Cada ferramenta `acionar_*` emite os eventos de roteamento/início/fim para o pa
 orquestrador no front e roda o agente especialista com a tarefa que o supervisor escreveu.
 """
 
+import logging
+
 from langchain.agents import create_agent
 from langchain_core.language_models import BaseChatModel
 from langchain_core.tools import tool
@@ -11,6 +13,7 @@ from langchain_core.tools import tool
 from steam_agent import prompts
 from steam_agent.agentes import agente_dados, agente_modelo, agente_recomendacao
 from steam_agent.orchestrator.eventos import emitir
+from steam_agent.prompts.isolamento import isolar_dados
 
 SUPERVISOR = "agente_supervisor"
 
@@ -21,11 +24,13 @@ def _delegar(agente, agente_id: str, tarefa: str, motivo: str) -> str:
     try:
         resultado = agente.invoke({"messages": [{"role": "user", "content": tarefa}]})
         resposta = resultado["messages"][-1].text
-    except Exception as erro:
-        emitir("agente_fim", agente=agente_id, detalhe=f"falhou: {erro}")
-        return f"O agente falhou: {erro}"
+    except Exception:
+        logging.getLogger(__name__).exception("Agente %s falhou", agente_id)
+        emitir("agente_fim", agente=agente_id, detalhe="falhou")
+        return "O agente falhou ao executar a tarefa."
     emitir("agente_fim", agente=agente_id, detalhe="resposta enviada ao supervisor")
-    return resposta
+    # O sub-agente leu dados externos: a resposta dele volta ao supervisor isolada, como dado.
+    return isolar_dados(agente_id, resposta)
 
 
 def criar_supervisor(llm: BaseChatModel):

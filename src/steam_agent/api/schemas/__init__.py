@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class Jogo(BaseModel):
@@ -69,4 +69,46 @@ class ResultadoPrevisao(BaseModel):
 
 
 class Pergunta(BaseModel):
+    """Validação de formato; o conteúdo é validado depois em prompts/validacao.py."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
     pergunta: str = Field(min_length=1, max_length=2000)
+    # Dados da tela (ex.: resultado de uma previsão). Vai isolado da pergunta, em outro bloco.
+    contexto: str = Field("", max_length=4000)
+
+
+class RegraNova(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(pattern=r"^[a-z0-9_]{3,60}$")
+    categoria: Literal["injecao", "injecao_indireta", "jailbreak", "extracao_prompt", "vazamento", "outro"]
+    alvos: list[Literal["entrada", "saida", "ferramenta"]] = Field(min_length=1)
+    padrao: str = Field(min_length=3, max_length=1000, description="regex aplicada ao texto em minúsculas e sem acento")
+    modo: Literal["texto", "compacto"] = "texto"
+    peso: int = Field(ge=1, le=20)
+    descricao: str = Field("", max_length=300)
+    ativo: bool = True
+
+
+class RegraAlteracao(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    peso: int | None = Field(None, ge=1, le=20)
+    ativo: bool | None = None
+    descricao: str | None = Field(None, max_length=300)
+
+
+class Limiares(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    entrada: int | None = Field(None, ge=1, le=100)
+    ferramenta: int | None = Field(None, ge=1, le=100)
+    saida: int | None = Field(None, ge=1, le=100)
+
+
+class TextoParaValidar(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    texto: str = Field(min_length=1, max_length=8000)
+    contexto: str = Field("", max_length=4000)

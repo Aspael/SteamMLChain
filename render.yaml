@@ -6,7 +6,7 @@ services:
     region: oregon
     branch: main
     buildCommand: pip install --upgrade pip && pip install .
-    startCommand: uvicorn steam_agent.api.main:app --host 0.0.0.0 --port $PORT
+    startCommand: uvicorn steam_agent.api.main:app --host 0.0.0.0 --port $PORT --no-server-header
     healthCheckPath: /health
     autoDeploy: true
     envVars:
@@ -26,3 +26,15 @@ services:
         sync: false # ex.: https://seu-app.vercel.app
       - key: CORS_ORIGIN_REGEX
         sync: false # opcional, ex.: https://seu-app-.*\.vercel\.app
+      - key: EXPOR_DOCS
+        value: "0" # sem /docs e /openapi.json em produção
+      - key: CHAT_LIMITE_MINUTO
+        value: "5"
+      - key: CHAT_LIMITE_DIA
+        value: "60"
+      - key: CHAT_LIMITE_GLOBAL_DIA
+        value: "1000"
+      - key: ADMIN_TOKEN
+        sync: false # opcional: libera as rotas /seguranca (cabeçalho X-Admin-Token)
+      - key: SEGURANCA_SAL
+        generateValue: true

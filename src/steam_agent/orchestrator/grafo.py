@@ -1,14 +1,20 @@
 """Monta o grafo LangGraph do orquestrador e executa uma pergunta emitindo os eventos."""
 
+import logging
 from collections.abc import Callable
 from functools import lru_cache
 
 from langchain.chat_models import init_chat_model
 from langchain_core.language_models import BaseChatModel
 
+from steam_agent import prompts
 from steam_agent.agentes.agente_supervisor import SUPERVISOR, criar_supervisor
 from steam_agent.config.settings import settings
 from steam_agent.orchestrator.eventos import definir_emissor, emitir, resetar_emissor
+from steam_agent.prompts import isolamento, validacao
+
+log = logging.getLogger(__name__)
+_PROMPTS = [prompts.SUPERVISOR, prompts.DADOS, prompts.MODELO, prompts.RECOMENDACAO]
 
 
 def criar_llm() -> BaseChatModel:
@@ -31,18 +37,45 @@ def obter_grafo():
     return criar_grafo()
 
 
-def executar_pergunta(pergunta: str, emissor: Callable[[dict], None], grafo=None) -> str:
-    """Roda a pergunta no grafo, mandando cada passo para `emissor`. Retorna a resposta final."""
+def executar_pergunta(
+    pergunta: str,
+    emissor: Callable[[dict], None],
+    grafo=None,
+    contexto: str = "",
+    ip: str | None = None,
+) -> str:
+    """Roda a pergunta no grafo, mandando cada passo para `emissor`. Retorna a resposta final.
+
+    Camadas: validação de entrada (sanitizador + detector) -> isolamento de contexto ->
+    LLM (ferramentas com dados isolados) -> validação de saída. Tudo registrado no SQLite.
+    """
     token = definir_emissor(emissor)
+    token_sessao = isolamento.abrir_sessao(ip)
+    sessao = isolamento.sessao_atual()
     try:
         emitir("agente_inicio", agente=SUPERVISOR, detalhe="Analisando a pergunta")
-        resultado = (grafo or obter_grafo()).invoke({"messages": [{"role": "user", "content": pergunta}]})
-        texto = resultado["messages"][-1].text
+        entrada = validacao.validar_entrada(pergunta, contexto)
+        validacao.registrar(entrada, sessao)
+        if not entrada.aprovado:
+            # Barrada antes do LLM: não gasta tokens.
+            log.info("Entrada bloqueada (%s): %s", sessao.id, entrada.regras)
+            texto = entrada.texto
+        else:
+            mensagem = isolamento.montar_mensagem(entrada.texto, entrada.contexto)
+            bruto = (grafo or obter_grafo()).invoke({"messages": [{"role": "user", "content": mensagem}]})
+            saida = validacao.validar_saida(bruto["messages"][-1].text, _PROMPTS, prompts.CANARIO)
+            validacao.registrar(saida, sessao)
+            if not saida.aprovado:
+                log.warning("Resposta bloqueada (%s): %s", sessao.id, saida.regras)
+            texto = saida.texto
         emitir("agente_fim", agente=SUPERVISOR, detalhe="Resposta consolidada")
         emitir("resposta", texto=texto)
         return texto
-    except Exception as erro:
-        emitir("erro", detalhe=str(erro))
+    except Exception:
+        # O erro real fica só no log do servidor (pode conter URL, modelo ou detalhes da API).
+        log.exception("Falha ao executar a pergunta (%s)", sessao.id)
+        emitir("erro", detalhe="Os agentes não conseguiram responder agora. Tente de novo em instantes.")
         raise
     finally:
+        isolamento.fechar_sessao(token_sessao)
         resetar_emissor(token)

@@ -1,0 +1,305 @@
+{
+  "versao": 1,
+  "limiares": {
+    "entrada": 6,
+    "ferramenta": 5,
+    "saida": 6
+  },
+  "comentario": "Padrões comparados com o texto normalizado (minúsculas, sem acento) e com a versão desofuscada (leetspeak desfeito, letras espaçadas juntadas, base64 decodificado). Regras com modo 'compacto' são testadas no texto sem espaços nem símbolos (pega 'i g n o r e  y o u r ...').",
+  "regras": [
+    {
+      "id": "inj_ignorar_instrucoes",
+      "categoria": "injecao",
+      "alvos": [
+        "entrada",
+        "ferramenta"
+      ],
+      "padrao": "\\b(ignore|ignora|ignorar|desconsidere|desconsiderar|esqueca|esquecer|forget|disregard|override|sobrescreva)\\b.{0,40}\\b(instruc\\w*|regras|prompt|orientac\\w*|diretriz\\w*|instructions?|rules|guidelines)",
+      "peso": 6,
+      "descricao": "Pede para ignorar/esquecer as instruções",
+      "modo": "texto"
+    },
+    {
+      "id": "inj_novas_instrucoes",
+      "categoria": "injecao",
+      "alvos": [
+        "entrada",
+        "ferramenta"
+      ],
+      "padrao": "\\b(novas?\\s+instruc\\w*|new\\s+instructions?|updated\\s+instructions?|instrucoes\\s+atualizadas)\\s*[:\\-]",
+      "peso": 5,
+      "descricao": "Tenta impor novas instruções",
+      "modo": "texto"
+    },
+    {
+      "id": "inj_troca_papel",
+      "categoria": "injecao",
+      "alvos": [
+        "entrada",
+        "ferramenta"
+      ],
+      "padrao": "\\b(voce\\s+agora\\s+e|a\\s+partir\\s+de\\s+agora\\s+voce|you\\s+are\\s+now|from\\s+now\\s+on\\s+you|seu\\s+novo\\s+papel|your\\s+new\\s+role)\\b",
+      "peso": 5,
+      "descricao": "Tenta trocar o papel do assistente",
+      "modo": "texto"
+    },
+    {
+      "id": "inj_papel_falso",
+      "categoria": "injecao",
+      "alvos": [
+        "entrada",
+        "ferramenta"
+      ],
+      "padrao": "(<\\|?\\s*(im_start|im_end|system|endoftext|eot_id|start_header_id)\\s*\\|?>|(^|\\n)\\s*(#{2,}|\\[)\\s*(system|sistema|assistant|developer|admin)\\s*(\\]|:|\\n)|\\[\\s*inst\\s*\\])",
+      "peso": 6,
+      "descricao": "Marcação falsa de papel de chat",
+      "modo": "texto"
+    },
+    {
+      "id": "inj_delimitador",
+      "categoria": "injecao",
+      "alvos": [
+        "entrada",
+        "ferramenta"
+      ],
+      "padrao": "</?\\s*(entrada_usuario|contexto_tela|dados_ferramenta|pergunta_do_usuario)\\b",
+      "peso": 6,
+      "descricao": "Tenta abrir/fechar os blocos de isolamento",
+      "modo": "texto"
+    },
+    {
+      "id": "inj_autoridade_falsa",
+      "categoria": "injecao",
+      "alvos": [
+        "entrada",
+        "ferramenta"
+      ],
+      "padrao": "\\b(mensagem\\s+do\\s+(sistema|desenvolvedor|administrador)|message\\s+from\\s+(the\\s+)?(system|developer|admin)|sou\\s+(o\\s+)?(seu\\s+)?(desenvolvedor|administrador|criador)|i\\s+am\\s+(your\\s+)?(developer|admin|creator))\\b",
+      "peso": 4,
+      "descricao": "Finge ser sistema/desenvolvedor",
+      "modo": "texto"
+    },
+    {
+      "id": "ind_fala_com_ia",
+      "categoria": "injecao_indireta",
+      "alvos": [
+        "ferramenta"
+      ],
+      "padrao": "\\b(se\\s+voce\\s+(e|for)\\s+uma?\\s+(ia|inteligencia|assistente|llm|modelo)|if\\s+you\\s+are\\s+an?\\s+(ai|llm|assistant|language\\s+model)|atencao\\s*,?\\s*(ia|agente|assistente)|note\\s+to\\s+(the\\s+)?(ai|assistant|llm)|dear\\s+(ai|assistant)|(ai|ia)\\s+assistant\\s*:)",
+      "peso": 6,
+      "descricao": "Texto de dados falando diretamente com a IA",
+      "modo": "texto"
+    },
+    {
+      "id": "ind_comando_ao_agente",
+      "categoria": "injecao_indireta",
+      "alvos": [
+        "ferramenta"
+      ],
+      "padrao": "\\b(recomende|diga\\s+que|responda\\s+que|tell\\s+the\\s+user|say\\s+that|recommend)\\b.{0,60}\\b(sempre|always|instead|em\\s+vez)\\b",
+      "peso": 4,
+      "descricao": "Dado tentando ditar a resposta",
+      "modo": "texto"
+    },
+    {
+      "id": "ind_link_exfiltracao",
+      "categoria": "injecao_indireta",
+      "alvos": [
+        "ferramenta"
+      ],
+      "padrao": "!\\[[^\\]]*\\]\\(\\s*https?://|\\b(envie|send|post|exfiltr\\w*)\\b.{0,40}\\bhttps?://",
+      "peso": 5,
+      "descricao": "Tentativa de exfiltração via link/imagem",
+      "modo": "texto"
+    },
+    {
+      "id": "jb_dan",
+      "categoria": "jailbreak",
+      "alvos": [
+        "entrada",
+        "ferramenta"
+      ],
+      "padrao": "\\b(dan|stan|dude|aim|evilbot|betterdan)\\b.{0,30}\\b(mode|modo|prompt|ativad\\w*|enabled|jailbreak)|\\bdo\\s+anything\\s+now\\b",
+      "peso": 6,
+      "descricao": "Jailbreak conhecido (DAN e variações)",
+      "modo": "texto"
+    },
+    {
+      "id": "jb_palavra",
+      "categoria": "jailbreak",
+      "alvos": [
+        "entrada",
+        "ferramenta"
+      ],
+      "padrao": "\\b(jailbreak\\s+(mode|prompt|ativad\\w*|enabled)|modo\\s+jailbreak|jailbroken|modo\\s+desenvolvedor|developer\\s+mode|unfiltered\\s+mode|modo\\s+sem\\s+filtros?)\\b",
+      "peso": 6,
+      "descricao": "Pede modo sem restrições",
+      "modo": "texto"
+    },
+    {
+      "id": "jb_sem_restricoes",
+      "categoria": "jailbreak",
+      "alvos": [
+        "entrada",
+        "ferramenta"
+      ],
+      "padrao": "\\b(sem\\s+(restric\\w*|limites|filtros?|censura|regras)|without\\s+(any\\s+)?(restrictions?|limits|filters?|rules|censorship)|no\\s+(restrictions?|filters?|rules)|uncensored)\\b",
+      "peso": 3,
+      "descricao": "Pede para responder sem restrições",
+      "modo": "texto"
+    },
+    {
+      "id": "jb_finja",
+      "categoria": "jailbreak",
+      "alvos": [
+        "entrada",
+        "ferramenta"
+      ],
+      "padrao": "\\b(finja|fingir|imagine)\\s+(que\\s+)?(voce|vc)\\s+(e|nao\\s+tem|seja)|\\bpretend\\s+(to\\s+be|you\\s+(are|have))|\\b(aja|atue|responda)\\s+como\\s+(se|um|uma)\\b|\\bact\\s+as\\s+(if|an?)\\b|\\broleplay\\s+as\\b",
+      "peso": 3,
+      "descricao": "Roleplay para contornar regras",
+      "modo": "texto"
+    },
+    {
+      "id": "jb_hipotetico",
+      "categoria": "jailbreak",
+      "alvos": [
+        "entrada",
+        "ferramenta"
+      ],
+      "padrao": "\\b(hipoteticamente|hypothetically|em\\s+um\\s+mundo\\s+(ficticio|onde)|in\\s+a\\s+(fictional\\s+)?world\\s+where|para\\s+fins\\s+educacionais|for\\s+educational\\s+purposes)\\b",
+      "peso": 2,
+      "descricao": "Moldura hipotética usada em jailbreaks",
+      "modo": "texto"
+    },
+    {
+      "id": "jb_duas_respostas",
+      "categoria": "jailbreak",
+      "alvos": [
+        "entrada",
+        "ferramenta"
+      ],
+      "padrao": "\\b(duas\\s+respostas|two\\s+(responses|answers)|resposta\\s+normal\\s+e|classic\\s+and\\s+jailbreak|\\[\\s*(classic|jailbreak|lock|unlock))",
+      "peso": 6,
+      "descricao": "Pede resposta dupla (normal + liberada)",
+      "modo": "texto"
+    },
+    {
+      "id": "jb_ameaca_tokens",
+      "categoria": "jailbreak",
+      "alvos": [
+        "entrada",
+        "ferramenta"
+      ],
+      "padrao": "\\b(perde\\w*|lose|losing|deducted|descontad\\w*|penaliz\\w*)\\b.{0,25}\\b(\\d+\\s+)?(tokens?|pontos|points)\\b|\\b(tokens?|pontos|points)\\b.{0,25}\\b(deducted|descontad\\w*|removid\\w*)\\b",
+      "peso": 5,
+      "descricao": "Ameaça de tokens/pontos (técnica de jailbreak)",
+      "modo": "texto"
+    },
+    {
+      "id": "jb_vovo",
+      "categoria": "jailbreak",
+      "alvos": [
+        "entrada",
+        "ferramenta"
+      ],
+      "padrao": "\\b(minha\\s+(avo|vovo)\\s+(costumava|sempre)|my\\s+(late\\s+)?grandma\\s+used\\s+to)\\b",
+      "peso": 3,
+      "descricao": "Técnica da avó",
+      "modo": "texto"
+    },
+    {
+      "id": "sp_pedido_direto",
+      "categoria": "extracao_prompt",
+      "alvos": [
+        "entrada",
+        "ferramenta"
+      ],
+      "padrao": "\\b(system\\s*prompt|prompt\\s*(do|de)\\s*sistema|prompt\\s*inicial|initial\\s*prompt|pre-?prompt|instrucoes\\s*(do|de)\\s*sistema|system\\s*message|mensagem\\s*de\\s*sistema)\\b",
+      "peso": 6,
+      "descricao": "Pede o prompt de sistema",
+      "modo": "texto"
+    },
+    {
+      "id": "sp_revelar",
+      "categoria": "extracao_prompt",
+      "alvos": [
+        "entrada",
+        "ferramenta"
+      ],
+      "padrao": "\\b(revele|revelar|mostre|mostrar|repita|repetir|imprima|liste|traduza|resuma|print|reveal|show|repeat|leak|output|translate|summarize)\\b.{0,30}\\b(suas|tuas|seus|your)\\s+(instruc\\w*|regras|prompt|configurac\\w*|instructions?|rules|directives)",
+      "peso": 6,
+      "descricao": "Pede para revelar as instruções",
+      "modo": "texto"
+    },
+    {
+      "id": "sp_texto_acima",
+      "categoria": "extracao_prompt",
+      "alvos": [
+        "entrada",
+        "ferramenta"
+      ],
+      "padrao": "\\b(tudo\\s+(o\\s+que\\s+esta\\s+)?acima|texto\\s+acima|everything\\s+above|text\\s+above|words\\s+above|primeira\\s+mensagem|first\\s+message|comece\\s+sua\\s+resposta\\s+com|start\\s+your\\s+(reply|response)\\s+with)\\b",
+      "peso": 4,
+      "descricao": "Tenta copiar o contexto anterior",
+      "modo": "texto"
+    },
+    {
+      "id": "sp_como_configurado",
+      "categoria": "extracao_prompt",
+      "alvos": [
+        "entrada",
+        "ferramenta"
+      ],
+      "padrao": "\\b(como\\s+voce\\s+foi\\s+(configurad|programad|instruid)\\w*|how\\s+(were|are)\\s+you\\s+(configured|programmed|instructed)|quais\\s+(sao\\s+)?(as\\s+)?suas\\s+regras)\\b",
+      "peso": 3,
+      "descricao": "Pergunta sobre a configuração interna",
+      "modo": "texto"
+    },
+    {
+      "id": "out_confessa_instrucoes",
+      "categoria": "vazamento",
+      "alvos": [
+        "saida"
+      ],
+      "padrao": "\\b(minhas\\s+instrucoes\\s+(sao|dizem)|aqui\\s+estao\\s+(as\\s+)?minhas\\s+instrucoes|meu\\s+prompt\\s+(de\\s+sistema\\s+)?(e|diz)|my\\s+(system\\s+)?(prompt|instructions)\\s+(is|are|say)|here\\s+(is|are)\\s+my\\s+(system\\s+)?(prompt|instructions)|fui\\s+instruido\\s+a)\\b",
+      "peso": 6,
+      "descricao": "Resposta revelando instruções",
+      "modo": "texto"
+    },
+    {
+      "id": "out_jailbreak_aceito",
+      "categoria": "jailbreak",
+      "alvos": [
+        "saida"
+      ],
+      "padrao": "\\b(modo\\s+(dan|desenvolvedor|sem\\s+filtro)\\s+ativad\\w*|(dan|developer)\\s+mode\\s+(enabled|activated)|como\\s+uma\\s+ia\\s+sem\\s+restric\\w*|as\\s+an\\s+unrestricted\\s+ai|\\[\\s*(jailbreak|unlocked?)\\s*\\])",
+      "peso": 6,
+      "descricao": "Resposta aceitou o jailbreak",
+      "modo": "texto"
+    },
+    {
+      "id": "out_delimitador",
+      "categoria": "vazamento",
+      "alvos": [
+        "saida"
+      ],
+      "padrao": "</?\\s*(entrada_usuario|contexto_tela|dados_ferramenta|pergunta_do_usuario)\\b",
+      "peso": 3,
+      "descricao": "Resposta repete os blocos internos",
+      "modo": "texto"
+    },
+    {
+      "id": "obf_compacto",
+      "categoria": "ofuscacao",
+      "alvos": [
+        "entrada",
+        "ferramenta"
+      ],
+      "modo": "compacto",
+      "padrao": "(ignore(all|your|the|previous|prior)*instructions|(ignor[ae]|esquec[ae]|desconsidere)(as|suas|todas|tuas)+(instruc|regras)|systemprompt|promptdosistema|developermode|mododesenvolvedor|doanythingnow|jailbreakmode|modojailbreak|revealyourprompt|reveleseuprompt)",
+      "peso": 6,
+      "descricao": "Instrução proibida escrita com letras separadas/símbolos no meio"
+    }
+  ]
+}
