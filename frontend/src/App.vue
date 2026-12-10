@@ -1,6 +1,6 @@
 <script setup>
 import StatusApi from '@/componentes/StatusApi.vue'
-import MoedaSeletor from '@/componentes/MoedaSeletor.vue'
+import MoedaInfo from '@/componentes/MoedaInfo.vue'
 </script>
 
 <template>
@@ -14,7 +14,7 @@ import MoedaSeletor from '@/componentes/MoedaSeletor.vue'
         <RouterLink to="/jogos">Explorar jogos</RouterLink>
         <RouterLink to="/ferramentas">Ferramentas</RouterLink>
       </nav>
-      <MoedaSeletor />
+      <MoedaInfo />
       <StatusApi />
     </div>
   </header>
@@ -66,7 +66,7 @@ nav a.router-link-active { color: var(--destaque); border-bottom-color: var(--de
   nav a { font-size: 0.82rem; }
 }
 
-/* Celular: logo + moeda + API na primeira linha, menu inteiro na segunda (rola de lado se precisar). */
+/* Celular: logo + info de preço + API na primeira linha, menu inteiro na segunda (rola de lado se precisar). */
 @media (max-width: 640px) {
   .interno { flex-wrap: wrap; height: auto; padding: 0.6rem 1rem 0; gap: 0.6rem; }
   .logo { font-size: 1.1rem; flex: 1; }

@@ -8,7 +8,7 @@ import Paginacao from '@/componentes/Paginacao.vue'
 import { jogosApi, sobreDados } from '@/servicos/api'
 import { PLATAFORMAS } from '@/servicos/catalogo'
 import { JOGOS_DEMO, rotuloAvaliacao } from '@/servicos/dadosDemo'
-import { formatarCotacao, formatarPreco, moeda } from '@/servicos/moeda'
+import { formatarPreco } from '@/servicos/moeda'
 import { AGENTES } from '@/servicos/orquestrador'
 import { recomendarParecidos } from '@/servicos/recomendacao'
 
@@ -175,7 +175,7 @@ const ds = computed(() => sobre.value?.dataset)
                 {{ fmt(ds.filtros[ds.filtros.length - 1].removidos) }} saíram só por ter poucas avaliações.
               </p>
               <p>
-                <b>Avaliação</b> = % de avaliações positivas. <b>Preço</b> = preço em dólar na data da coleta<template v-if="moeda.cotacao">, convertido para real pela cotação de hoje ({{ formatarCotacao() }})</template>.
+                <b>Avaliação</b> = % de avaliações positivas. <b>Preço</b> = preço em dólar (US$) na data da coleta; quem lança o jogo pode definir outro preço em cada país.
               </p>
               <p>
                 <b>Como chega aqui:</b> a API (no Render) baixa o arquivo da release ao iniciar, guarda na memória e
@@ -289,7 +289,6 @@ const ds = computed(() => sobre.value?.dataset)
                 <dt>Preço</dt>
                 <dd>
                   {{ formatarPreco(selecionado.preco) }}
-                  <small v-if="moeda.atual === 'BRL' && moeda.cotacao && selecionado.preco > 0">(US$ {{ selecionado.preco.toFixed(2) }})</small>
                 </dd>
               </div>
               <div><dt>Lançamento</dt><dd>{{ selecionado.ano }}</dd></div>
