@@ -7,7 +7,12 @@ from steam_agent.orchestrator.grafo import criar_grafo, executar_pergunta
 
 
 def _tipos(eventos):
-    return [(e["tipo"], e.get("agente"), e.get("destino") or e.get("ferramenta")) for e in eventos]
+    return [(e["tipo"], e.get("agente"), e.get("destino") or e.get("ferramenta"))
+            for e in eventos if e["tipo"] != "envelope"]
+
+
+def _envelopes(eventos):
+    return [e["envelope"] for e in eventos if e["tipo"] == "envelope"]
 
 
 def test_supervisor_planeja_delega_e_consolida(rec, grafo_falso):
@@ -116,3 +121,55 @@ def test_especialistas_rodam_em_paralelo_e_tudo_chega_ao_atlas(rec):
     assert resposta.startswith("Consolidado") and "**Oráculo**" in resposta and "**Scout**" in resposta
     assert {e["destino"] for e in eventos if e["tipo"] == "roteamento"} == {"agente_dados", "agente_modelo"}
     assert sum(e["tipo"] == "resposta" for e in eventos) == 1
+
+
+
+def test_envelopes_contam_a_comunicacao_entre_agentes(rec, grafo_falso):
+    import json
+
+    from steam_agent.prompts import CANARIO
+
+    eventos = []
+    executar_pergunta("Quais RPGs?", eventos.append, grafo=grafo_falso)
+    envs = _envelopes(eventos)
+
+    assert [(e["de"], e["para"], e["tipo"]) for e in envs] == [
+        ("usuario", "agente_supervisor", "pergunta"),
+        ("agente_supervisor", "equipe", "plano"),
+        ("agente_supervisor", "agente_dados", "tarefa"),
+        ("agente_dados", "agente_supervisor", "resultado"),
+        ("agente_supervisor", "usuario", "resposta"),
+    ]
+    assert len({e["conversa"] for e in envs}) == 1
+    assert [e["sequencia"] for e in envs] == [1, 2, 3, 4, 5]
+    pergunta, plano, tarefa, resultado, resposta = envs
+    assert tarefa["responde_a"] == plano["id"] and resultado["responde_a"] == tarefa["id"]
+    assert resposta["responde_a"] == pergunta["id"] and resposta["extras"]["baseado_em"] == [resultado["id"]]
+    assert resultado["isolado"] is True and resultado["extras"]["ferramentas"] == ["buscar_jogos"]
+    assert "duracao_ms" in resultado and resultado["modelo"]
+    assert "modelo" not in pergunta  # o usuário não usa modelo
+
+    # Nada sensível vai para o front: sem nonce, chave, URL ou prompt de sistema.
+    bruto = json.dumps(envs, ensure_ascii=False)
+    assert "dados_ferramenta" not in bruto and "entrada_usuario" not in bruto
+    assert CANARIO not in bruto and "api_key" not in bruto
+
+
+def test_envelope_corta_conteudo_grande_e_recusa_tipo_invalido():
+    import pytest
+
+    from steam_agent.orchestrator import envelope
+
+    eventos = []
+    from steam_agent.orchestrator.eventos import definir_emissor, resetar_emissor
+
+    token = definir_emissor(eventos.append)
+    try:
+        env = envelope.enviar("a", "b", "resultado", "jogo bom " * 600, usa_modelo=False)
+        with pytest.raises(ValueError):
+            envelope.enviar("a", "b", "fofoca", "oi")
+    finally:
+        resetar_emissor(token)
+    assert env.conteudo["truncado"] and env.conteudo["caracteres"] == 5399
+    assert len(env.conteudo["texto"]) == envelope.CONTEUDO_MAX
+    assert eventos[0]["envelope"]["id"] == env.id

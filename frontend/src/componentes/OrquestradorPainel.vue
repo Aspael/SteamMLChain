@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { AGENTES, FERRAMENTAS, TIPOS_PASSO, estado } from '@/servicos/orquestrador'
 import InfoBotao from '@/componentes/InfoBotao.vue'
+import EnvelopesLista from '@/componentes/EnvelopesLista.vue'
 import MetricasCartoes from '@/componentes/MetricasCartoes.vue'
 import PlanoEquipe from '@/componentes/PlanoEquipe.vue'
 
@@ -150,6 +151,9 @@ watch(
         <div class="rotulo-bloco">Métricas e dados calculados</div>
         <MetricasCartoes :grupos="estado.metricas" compacto />
       </div>
+
+      <EnvelopesLista v-if="estado.envelopes.length || estado.modo === 'api'" class="bloco"
+                      :envelopes="estado.envelopes" :modelo="estado.modelo" />
 
       <!-- Linha do tempo dos passos -->
       <ol ref="lista" class="passos">
