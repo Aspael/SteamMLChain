@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import AnalisePreco from '@/componentes/AnalisePreco.vue'
 import CabecalhoFerramenta from '@/componentes/CabecalhoFerramenta.vue'
@@ -12,7 +12,6 @@ import { preverAvaliacao } from '@/servicos/api'
 import { PLATAFORMAS as INFO_PLATAFORMAS } from '@/servicos/catalogo'
 import { GENEROS } from '@/servicos/dadosDemo'
 import { EXPLICA_FATOR, contextoPrevisao, insightsPrevisao, simularCenarios } from '@/servicos/insights'
-import { emReal, formatarCotacao, moeda } from '@/servicos/moeda'
 import { analisarPreco, contextoPreco } from '@/servicos/precos'
 import { AGENTES, estado, executarTarefaDemo, reproduzirPassosDaApi } from '@/servicos/orquestrador'
 import { criarProgresso, esperar, rolarAte, rolarSeEscondido } from '@/servicos/progresso'
@@ -74,16 +73,14 @@ if (route.query.generos) {
 
 const PLATAFORMAS = Object.entries(INFO_PLATAFORMAS).map(([id, p]) => ({ id, ...p }))
 
-// O modelo trabalha em dólar; com R$ selecionado o campo aceita reais e converte pela cotação.
+// O modelo trabalha em dólar (US$), a mesma moeda do dataset.
 // O campo guarda o texto digitado do jeito que está (aceita vírgula ou ponto) e só o reformata
-// ao sair dele ou quando a moeda muda, para não "pular" o valor enquanto a pessoa digita.
-const PRECO_MAX = { usd: 1000, brl: 6000 }
+// ao sair dele, para não "pular" o valor enquanto a pessoa digita.
+const PRECO_MAX = 1000
 const precoTexto = ref('')
 
 function formatarCampoPreco() {
-  const valor = emReal() ? entrada.preco * moeda.cotacao.usd_brl : entrada.preco
-  const texto = valor.toFixed(2)
-  precoTexto.value = emReal() ? texto.replace('.', ',') : texto
+  precoTexto.value = entrada.preco.toFixed(2)
 }
 
 function lerPreco(texto) {
@@ -98,8 +95,7 @@ function digitarPreco(evento) {
   precoTexto.value = evento.target.value
   const n = lerPreco(evento.target.value)
   if (n === null) return
-  const limitado = Math.min(n, emReal() ? PRECO_MAX.brl : PRECO_MAX.usd)
-  entrada.preco = emReal() ? limitado / moeda.cotacao.usd_brl : limitado
+  entrada.preco = Math.min(n, PRECO_MAX)
 }
 
 function sairDoPreco() {
@@ -109,7 +105,6 @@ function sairDoPreco() {
 }
 
 formatarCampoPreco()
-watch(emReal, formatarCampoPreco)
 
 function alternar(lista, valor) {
   const i = lista.indexOf(valor)
@@ -296,9 +291,8 @@ const podeEnviar = computed(() => entrada.generos.length > 0 && entrada.platafor
             </div>
           </div>
           <div class="linha">
-            <label>Preço ({{ emReal() ? 'R$' : 'US$' }})
-              <input :value="precoTexto" type="text" inputmode="decimal" :placeholder="emReal() ? '0,00' : '0.00'" @input="digitarPreco" @blur="sairDoPreco" />
-              <small v-if="emReal()" class="conversao">= US$ {{ entrada.preco.toFixed(2) }} para o modelo · {{ formatarCotacao() }}</small>
+            <label>Preço (US$)
+              <input :value="precoTexto" type="text" inputmode="decimal" placeholder="0.00" @input="digitarPreco" @blur="sairDoPreco" />
             </label>
             <label>Ano de lançamento
               <input v-model.number="entrada.ano" type="number" min="1997" max="2035" />
@@ -498,7 +492,6 @@ label, .campo { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0
 .chip.ativo { background: var(--destaque); border-color: var(--destaque); color: #fff; }
 .check { flex-direction: row; align-items: center; gap: 0.5rem; color: var(--texto); }
 .slider { padding: 0; accent-color: var(--destaque); box-shadow: none; border: none; background: none; }
-.conversao { display: block; margin-top: 0.25rem; font-size: 0.72rem; color: var(--texto-fraco); }
 .falta { margin: 0; font-size: 0.78rem; color: var(--laranja); }
 .grande { display: flex; justify-content: center; align-items: center; gap: 0.5rem; padding: 0.8rem; font-size: 1rem; letter-spacing: 0.04em; }
 .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: gira 0.7s linear infinite; }
