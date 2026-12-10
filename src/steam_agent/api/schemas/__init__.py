@@ -76,6 +76,8 @@ class Pergunta(BaseModel):
     pergunta: str = Field(min_length=1, max_length=2000)
     # Dados da tela (ex.: resultado de uma previsão). Vai isolado da pergunta, em outro bloco.
     contexto: str = Field("", max_length=4000)
+    # Idioma do site: os agentes respondem em português (pt) ou inglês (en).
+    idioma: Literal["pt", "en"] = "pt"
 
 
 class RegraNova(BaseModel):

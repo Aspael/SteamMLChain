@@ -1,10 +1,13 @@
 <script setup>
 // Botão "i" que abre um balão explicativo. O conteúdo vai no slot.
 import { onBeforeUnmount, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Icone from '@/componentes/Icone.vue'
 
+const { t } = useI18n()
+
 defineProps({
-  titulo: { type: String, default: 'Como funciona' },
+  titulo: { type: String, default: '' }, // vazio = 'Como funciona' no idioma atual
   lado: { type: String, default: 'baixo' }, // 'baixo' | 'cima'
 })
 
@@ -20,12 +23,12 @@ onBeforeUnmount(() => document.removeEventListener('click', fecharFora))
 
 <template>
   <span ref="raiz" class="info-botao">
-    <button type="button" class="gatilho" :class="{ aberto }" :title="titulo" @click.stop="aberto = !aberto">
+    <button type="button" class="gatilho" :class="{ aberto }" :title="titulo || t('comum.comoFunciona')" @click.stop="aberto = !aberto">
       <Icone nome="info" :tamanho="15" />
     </button>
     <Transition name="balao">
       <div v-if="aberto" class="balao" :class="lado" role="dialog">
-        <strong class="titulo-balao">{{ titulo }}</strong>
+        <strong class="titulo-balao">{{ titulo || t('comum.comoFunciona') }}</strong>
         <div class="conteudo"><slot /></div>
       </div>
     </Transition>

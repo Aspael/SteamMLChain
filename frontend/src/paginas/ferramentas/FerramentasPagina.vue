@@ -1,10 +1,11 @@
 <script setup>
 import { TOOLS } from './lista'
+import { t } from '@/i18n'
 </script>
 
 <template>
   <section>
-    <h1 class="titulo">Ferramentas</h1>
+    <h1 class="titulo">{{ t('ferramentas.titulo') }}</h1>
 
     <div class="grade">
       <RouterLink v-for="f in TOOLS" :key="f.rota" :to="f.rota" class="card cartao" :style="{ '--cor': f.cor }">

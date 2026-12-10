@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import AnalisePreco from '@/componentes/AnalisePreco.vue'
 import AtalhoPopup from '@/componentes/AtalhoPopup.vue'
@@ -11,13 +12,16 @@ import InfoBotao from '@/componentes/InfoBotao.vue'
 import InsightsLista from '@/componentes/InsightsLista.vue'
 import JanelaPopup from '@/componentes/JanelaPopup.vue'
 import ProgressoGeracao from '@/componentes/ProgressoGeracao.vue'
+import { nomeGenero } from '@/i18n'
 import { preverAvaliacao } from '@/servicos/api'
 import { PLATAFORMAS as INFO_PLATAFORMAS } from '@/servicos/catalogo'
 import { GENEROS } from '@/servicos/dadosDemo'
-import { EXPLICA_FATOR, contextoPrevisao, insightsPrevisao, simularCenarios } from '@/servicos/insights'
+import { contextoPrevisao, explicaFator, insightsPrevisao, nomeFator, simularCenarios } from '@/servicos/insights'
 import { analisarPreco, contextoPreco } from '@/servicos/precos'
 import { AGENTES, estado, executarTarefaDemo, reproduzirPassosDaApi } from '@/servicos/orquestrador'
 import { criarProgresso, esperar, rolarSeEscondido } from '@/servicos/progresso'
+
+const { t } = useI18n()
 
 // Pop-up aberto: 'jogo' (formulário) | 'fatores' | 'preco' | 'insights' | 'cenarios' | null
 const popup = ref(null)
@@ -37,21 +41,21 @@ const janelaChat = ref(null)
 const abrirChat = () => { popupChat.value = true; janelaChat.value?.restaurar() }
 
 // Etapas da página (barra numerada do cabeçalho): cada uma abre o pop-up ou rola até o card.
-const ETAPAS_PAGINA = [
-  { texto: 'Descreva o jogo', acao: () => abrir('jogo') },
-  { texto: 'Gere a previsão', alvo: 'etapa-resultado' },
-  { texto: 'Veja a análise', alvo: 'etapa-resultado' },
-  { texto: 'Pergunte no chat', acao: () => abrirChat() },
-]
+const ETAPAS_PAGINA = computed(() => [
+  { texto: t('previsao.etapas.descreva'), acao: () => abrir('jogo') },
+  { texto: t('previsao.etapas.gere'), alvo: 'etapa-resultado' },
+  { texto: t('previsao.etapas.veja'), alvo: 'etapa-resultado' },
+  { texto: t('previsao.etapas.pergunte'), acao: () => abrirChat() },
+])
 
 // Etapas reais da geração (mostradas no painel de resultado enquanto rodam).
-const ETAPAS_GERACAO = [
-  { id: 'api', texto: 'Enviando seu jogo para a API', dica: 'Se o servidor estava dormindo (plano gratuito), a primeira resposta pode levar até ~50 s.' },
-  { id: 'modelo', texto: `${AGENTES.agente_modelo.nome} calculando a chance no modelo de ML` },
-  { id: 'preco', texto: 'Comparando seu preço com os lançamentos recentes' },
-  { id: 'cenarios', texto: 'Testando cenários "e se...?" no modelo' },
-  { id: 'insights', texto: 'Montando os insights' },
-]
+const ETAPAS_GERACAO = computed(() => [
+  { id: 'api', texto: t('previsao.geracao.api'), dica: t('previsao.geracao.apiDica') },
+  { id: 'modelo', texto: t('previsao.geracao.modelo', { nome: AGENTES.agente_modelo.nome }) },
+  { id: 'preco', texto: t('previsao.geracao.preco') },
+  { id: 'cenarios', texto: t('previsao.geracao.cenarios') },
+  { id: 'insights', texto: t('previsao.geracao.insights') },
+])
 
 const entrada = reactive({
   nome: '',
@@ -90,6 +94,8 @@ if (route.query.generos) {
   if (q.preco !== undefined) entrada.preco = Number(q.preco)
   origem.value = entrada.nome
 }
+
+const escaparHtml = (texto) => String(texto).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 
 const PLATAFORMAS = Object.entries(INFO_PLATAFORMAS).map(([id, p]) => ({ id, ...p }))
 
@@ -154,7 +160,7 @@ function previsaoDemo(e) {
     { nome: 'Ano de lançamento', valor: (e.ano - 2018) * 1.2 },
   ].sort((a, b) => Math.abs(b.valor) - Math.abs(a.valor))
   const prob = Math.min(0.95, Math.max(0.05, 0.6 + fatores.reduce((s, f) => s + f.valor, 0) / 100))
-  return { probabilidade: prob, bem_avaliado: prob >= 0.5, definicao: '>= 80% de avaliações positivas', fatores, modelo: { nome: 'simulação local' } }
+  return { probabilidade: prob, bem_avaliado: prob >= 0.5, definicao: '>= 80% de avaliações positivas', fatores, modelo: { nome: 'simulação local', local: true } }
 }
 
 async function prever() {
@@ -169,7 +175,7 @@ async function prever() {
   const corpo = corpoDaRequisicao()
   corpoUsado.value = corpo
   nomeUsado.value = entrada.nome
-  const titulo = `Prever avaliação: ${entrada.nome || 'jogo sem nome'}`
+  const titulo = t('previsao.tarefa', { nome: entrada.nome || t('previsao.jogoSemNomeMinusculo') })
 
   progresso.iniciar('api')
   await nextTick()
@@ -185,18 +191,18 @@ async function prever() {
     await reproduzirPassosDaApi(titulo, r.passos)
   } catch (erro) {
     modo.value = 'demo'
-    aviso.value = `API indisponível (${erro.message}). Mostrando uma simulação.`
+    aviso.value = t('previsao.apiIndisponivel', { erro: erro.message })
     r = previsaoDemo(corpo)
     preditor = async (c) => previsaoDemo(c)
     progresso.marcar('modelo')
     await executarTarefaDemo(titulo, [
-      [150, { tipo: 'agente_inicio', agente: 'agente_supervisor', detalhe: 'Requisição da página de previsão' }],
-      [350, { tipo: 'roteamento', agente: 'agente_supervisor', destino: 'agente_modelo', detalhe: 'Pedido de previsão' }],
-      [250, { tipo: 'agente_inicio', agente: 'agente_modelo', detalhe: 'Simulação local (API offline)' }],
-      [600, { tipo: 'ferramenta', agente: 'agente_modelo', ferramenta: 'preparar_features', detalhe: `${corpo.generos.length} gêneros · ${corpo.plataformas.length} plataformas` }],
-      [700, { tipo: 'ferramenta', agente: 'agente_modelo', ferramenta: 'prever_bem_avaliado', detalhe: `${Math.round(r.probabilidade * 100)}% de chance` }],
-      [300, { tipo: 'agente_fim', agente: 'agente_modelo', detalhe: 'Previsão pronta' }],
-      [200, { tipo: 'agente_fim', agente: 'agente_supervisor', detalhe: 'Resultado enviado para a tela' }],
+      [150, { tipo: 'agente_inicio', agente: 'agente_supervisor', detalhe: t('previsao.demo.requisicao') }],
+      [350, { tipo: 'roteamento', agente: 'agente_supervisor', destino: 'agente_modelo', detalhe: t('previsao.demo.pedido') }],
+      [250, { tipo: 'agente_inicio', agente: 'agente_modelo', detalhe: t('previsao.demo.simulacao') }],
+      [600, { tipo: 'ferramenta', agente: 'agente_modelo', ferramenta: 'preparar_features', detalhe: t('previsao.demo.features', { generos: corpo.generos.length, plataformas: corpo.plataformas.length }) }],
+      [700, { tipo: 'ferramenta', agente: 'agente_modelo', ferramenta: 'prever_bem_avaliado', detalhe: t('previsao.demo.chance', { pct: Math.round(r.probabilidade * 100) }) }],
+      [300, { tipo: 'agente_fim', agente: 'agente_modelo', detalhe: t('previsao.demo.pronta') }],
+      [200, { tipo: 'agente_fim', agente: 'agente_supervisor', detalhe: t('previsao.demo.enviado') }],
     ])
   }
   resultado.value = r
@@ -239,20 +245,15 @@ const insights = computed(() => (resultado.value ? insightsPrevisao(resultado.va
 const contexto = computed(() => (resultado.value && corpoUsado.value
   ? [contextoPrevisao(nomeUsado.value, corpoUsado.value, resultado.value, cenarios.value), contextoPreco(analisePreco.value)].filter(Boolean).join('\n')
   : ''))
-const sugestoesChat = [
-  'O que eu mudo para aumentar a chance?',
-  'Por que o resultado deu isso?',
-  'Meu preço está bom para o gênero?',
-  'Que jogos parecidos fizeram sucesso?',
-]
+const sugestoesChat = computed(() => [0, 1, 2, 3].map((i) => t(`previsao.sugestoes.${i}`)))
 const maiorDelta = () => Math.max(...cenarios.value.map((c) => Math.abs(c.delta)), 1)
 
 const pct = computed(() => (resultado.value ? Math.round(resultado.value.probabilidade * 100) : 0))
 const veredito = computed(() => {
   const p = pct.value
-  if (p >= 70) return { texto: 'Boa chance de ser bem avaliado', cor: 'var(--verde)' }
-  if (p >= 50) return { texto: 'Chance moderada', cor: 'var(--destaque)' }
-  return { texto: 'Chance baixa', cor: 'var(--vermelho)' }
+  if (p >= 70) return { texto: t('previsao.veredito.boa'), cor: 'var(--verde)' }
+  if (p >= 50) return { texto: t('previsao.veredito.moderada'), cor: 'var(--destaque)' }
+  return { texto: t('previsao.veredito.baixa'), cor: 'var(--vermelho)' }
 })
 const maiorFator = () => Math.max(...resultado.value.fatores.map((f) => Math.abs(f.valor)), 1)
 const roc = computed(() => resultado.value?.modelo?.validacao?.roc_auc)
@@ -269,74 +270,72 @@ const podeEnviar = computed(() => entrada.generos.length > 0 && entrada.platafor
 // Textos curtos dos cartões que abrem os pop-ups.
 const fatorPrincipal = computed(() => {
   const f = resultado.value?.fatores?.reduce((a, b) => (Math.abs(b.valor) > Math.abs(a.valor) ? b : a), resultado.value.fatores[0])
-  return f ? `${f.nome} pesou mais (${f.valor >= 0 ? '+' : ''}${f.valor.toFixed(1)})` : ''
+  return f ? t('previsao.fatorPrincipal', { fator: nomeFator(f.nome), valor: `${f.valor >= 0 ? '+' : ''}${f.valor.toFixed(1)}` }) : ''
 })
 const melhorCenario = computed(() => {
   const c = [...cenarios.value].sort((a, b) => b.delta - a.delta)[0]
-  return c ? `Melhor: ${c.nome} (${c.delta >= 0 ? '+' : ''}${c.delta.toFixed(1)})` : 'Nenhuma simulação'
+  return c ? t('previsao.melhorCenario', { cenario: c.nome, delta: `${c.delta >= 0 ? '+' : ''}${c.delta.toFixed(1)}` }) : t('previsao.nenhumaSimulacao')
 })
-const nomesPlataformas = computed(() => entrada.plataformas.map((id) => INFO_PLATAFORMAS[id]?.nome ?? id).join(', ') || 'nenhuma')
-const IDADES = { 0: 'Livre', 10: '10+', 13: '13+', 17: '17+', 18: '18+' }
+const nomesPlataformas = computed(() => entrada.plataformas.map((id) => INFO_PLATAFORMAS[id]?.nome ?? id).join(', ') || t('previsao.nenhuma'))
+const IDADES = computed(() => ({ 0: t('previsao.livre'), 10: '10+', 13: '13+', 17: '17+', 18: '18+' }))
+const nomeModelo = (m) => (m?.local ? t('previsao.modeloLocal') : m?.nome)
 </script>
 
 <template>
   <section>
-    <CabecalhoFerramenta titulo="Previsão de avaliação" :etapas="ETAPAS_PAGINA" :atual="etapaAtual" :gerando="gerando" />
+    <CabecalhoFerramenta :titulo="t('previsao.titulo')" :etapas="ETAPAS_PAGINA" :atual="etapaAtual" :gerando="gerando" />
 
     <div class="barra-acoes">
       <BotaoOrquestrador />
       <button type="button" class="botao-pilula" :disabled="!resultado || gerando" @click="abrirChat()">
         <Icone nome="chat" :tamanho="16" />
-        <span class="nome">Chat</span>
-        <small>{{ resultado && !gerando ? 'pergunte sobre o resultado' : 'abre após a previsão' }}</small>
+        <span class="nome">{{ t('previsao.chat') }}</span>
+        <small>{{ resultado && !gerando ? t('previsao.chatPronto') : t('previsao.chatEspera') }}</small>
       </button>
     </div>
 
-    <p v-if="origem" class="origem">
-      Formulário preenchido a partir de <b>{{ origem }}</b>. Ajuste o que quiser e clique em Prever avaliação.
-    </p>
+    <p v-if="origem" class="origem" v-html="t('previsao.origem', { nome: escaparHtml(origem) })" />
 
     <div class="layout">
       <!-- 1. Resumo do jogo (o formulário fica no pop-up) -->
       <div id="etapa-entrada" class="cartao bloco jogo">
         <div class="titulo-secao">
-          <span class="num-etapa">1</span> Seu jogo
+          <span class="num-etapa">1</span> {{ t('previsao.seuJogo') }}
           <button type="button" class="editar" :disabled="enviando" @click="abrir('jogo')">
-            <Icone nome="etiqueta" :tamanho="13" /> Editar
+            <Icone nome="etiqueta" :tamanho="13" /> {{ t('previsao.editar') }}
           </button>
         </div>
 
-        <button type="button" class="ficha" :disabled="enviando" title="Clique para editar" @click="abrir('jogo')">
-          <strong class="nome-jogo">{{ entrada.nome || 'Jogo sem nome' }}</strong>
+        <button type="button" class="ficha" :disabled="enviando" :title="t('previsao.cliqueEditar')" @click="abrir('jogo')">
+          <strong class="nome-jogo">{{ entrada.nome || t('previsao.jogoSemNome') }}</strong>
           <div class="tags-jogo">
-            <span v-for="g in entrada.generos" :key="g" class="tag">{{ g }}</span>
-            <span v-if="!entrada.generos.length" class="tag falta-tag">sem gênero</span>
+            <span v-for="g in entrada.generos" :key="g" class="tag">{{ nomeGenero(g) }}</span>
+            <span v-if="!entrada.generos.length" class="tag falta-tag">{{ t('previsao.semGenero') }}</span>
           </div>
           <dl>
-            <div><dt>Preço</dt><dd>{{ entrada.preco === 0 ? 'Gratuito' : `US$ ${entrada.preco.toFixed(2)}` }}</dd></div>
-            <div><dt>Ano</dt><dd>{{ entrada.ano }}</dd></div>
-            <div><dt>Plataformas</dt><dd>{{ nomesPlataformas }}</dd></div>
-            <div><dt>Idade</dt><dd>{{ IDADES[entrada.idadeMinima] ?? entrada.idadeMinima }}</dd></div>
-            <div><dt>Conquistas</dt><dd>{{ entrada.conquistas }}</dd></div>
-            <div><dt>Multiplayer</dt><dd>{{ entrada.multiplayer ? 'Sim' : 'Não' }}</dd></div>
+            <div><dt>{{ t('previsao.campos.preco') }}</dt><dd>{{ entrada.preco === 0 ? t('comum.gratuito') : `US$ ${entrada.preco.toFixed(2)}` }}</dd></div>
+            <div><dt>{{ t('previsao.campos.ano') }}</dt><dd>{{ entrada.ano }}</dd></div>
+            <div><dt>{{ t('previsao.campos.plataformas') }}</dt><dd>{{ nomesPlataformas }}</dd></div>
+            <div><dt>{{ t('previsao.campos.idade') }}</dt><dd>{{ IDADES[entrada.idadeMinima] ?? entrada.idadeMinima }}</dd></div>
+            <div><dt>{{ t('previsao.campos.conquistas') }}</dt><dd>{{ entrada.conquistas }}</dd></div>
+            <div><dt>{{ t('previsao.campos.multiplayer') }}</dt><dd>{{ entrada.multiplayer ? t('previsao.sim') : t('previsao.nao') }}</dd></div>
           </dl>
         </button>
 
-        <p v-if="!podeEnviar" class="falta">Escolha pelo menos um gênero e uma plataforma em <b>Editar</b>.</p>
+        <p v-if="!podeEnviar" class="falta" v-html="t('previsao.falta')" />
         <button type="button" class="btn btn-verde grande" :disabled="enviando || !podeEnviar" @click="prever">
           <span v-if="enviando" class="spinner" />
-          {{ enviando ? 'Gerando previsão...' : resultado ? 'Prever de novo' : 'Prever avaliação' }}
+          {{ enviando ? t('previsao.gerandoPrevisao') : resultado ? t('previsao.preverDeNovo') : t('previsao.preverAvaliacao') }}
         </button>
       </div>
 
       <!-- 2. Resultado: a chance fica aqui; cada análise abre no seu pop-up -->
       <div id="etapa-resultado" ref="painelResultado" class="cartao bloco resultado" :class="{ novo: destacar }">
-        <div class="titulo-secao"><span class="num-etapa">2</span> Resultado
-          <InfoBotao titulo="Como funciona a previsão">
-            <p>Confira os dados do seu jogo e clique em <b>Prever avaliação</b>.</p>
-            <p>Você recebe a <b>chance de ele ser bem avaliado</b> na Steam (80% ou mais de avaliações positivas), o que mais pesou,
-              se o <b>preço</b> está alinhado com os lançamentos recentes do gênero, insights e simulações do que mudar para melhorar.</p>
-            <p>Cada análise abre num pop-up, e o chat responde perguntas sobre o resultado.</p>
+        <div class="titulo-secao"><span class="num-etapa">2</span> {{ t('previsao.resultado') }}
+          <InfoBotao :titulo="t('previsao.comoFuncionaTitulo')">
+            <p v-html="t('previsao.comoFunciona1')" />
+            <p v-html="t('previsao.comoFunciona2')" />
+            <p>{{ t('previsao.comoFunciona3') }}</p>
           </InfoBotao>
         </div>
 
@@ -346,69 +345,68 @@ const IDADES = { 0: 'Livre', 10: '10+', 13: '13+', 17: '17+', 18: '18+' }
         <ProgressoGeracao v-if="gerando" :etapas="ETAPAS_GERACAO" :progresso="progresso.estado" class="progresso-topo" />
 
         <div v-if="gerando && !resultado" class="esqueleto">
-          <span class="gerando-rotulo">A chance aparece aqui assim que o modelo responder...</span>
+          <span class="gerando-rotulo">{{ t('previsao.esperandoChance') }}</span>
           <div class="linha-fake alta" /><div class="linha-fake media" /><div class="linha-fake" />
         </div>
 
         <template v-if="resultado">
           <div class="destaque entra" :style="{ borderLeftColor: veredito.cor }">
-            <span class="rotulo">Chance de ser bem avaliado</span>
+            <span class="rotulo">{{ t('previsao.chance') }}</span>
             <span class="valor" :style="{ color: veredito.cor }">{{ pct }}%</span>
             <span class="veredito" :style="{ color: veredito.cor }">{{ veredito.texto }}</span>
             <div class="medidor"><i :style="{ width: pct + '%', background: veredito.cor }" /></div>
-            <span class="faixa">"Bem avaliado" = {{ resultado.definicao }}</span>
+            <span class="faixa">{{ t('previsao.definicao', { definicao: t('previsao.definicaoPadrao') }) }}</span>
           </div>
 
-          <div class="subtitulo">Análise do resultado <small>clique para abrir</small></div>
+          <div class="subtitulo">{{ t('previsao.analise') }} <small>{{ t('comum.cliqueParaAbrir') }}</small></div>
           <div class="atalhos">
-            <AtalhoPopup icone="grafico" titulo="O que mais pesou" :texto="fatorPrincipal" cor="#b77cf2" @abrir="abrir('fatores')" />
+            <AtalhoPopup icone="grafico" :titulo="t('previsao.atalhos.fatores')" :texto="fatorPrincipal" cor="#b77cf2" @abrir="abrir('fatores')" />
             <AtalhoPopup
-              icone="etiqueta" titulo="Seu preço x mercado" cor="#a4d007"
-              :texto="analisePreco ? analisePreco.veredito.titulo : 'Análise indisponível'"
+              icone="etiqueta" :titulo="t('previsao.atalhos.preco')" cor="#a4d007"
+              :texto="analisePreco ? analisePreco.veredito.titulo : t('previsao.atalhos.precoIndisponivel')"
               :carregando="carregandoPreco" :desativado="!analisePreco" @abrir="abrir('preco')"
             />
             <AtalhoPopup
-              icone="lampada" titulo="Insights" cor="#f5a623"
-              :texto="`${insights.length} pontos sobre o resultado`" :carregando="gerando" @abrir="abrir('insights')"
+              icone="lampada" :titulo="t('previsao.atalhos.insights')" cor="#f5a623"
+              :texto="t('previsao.atalhos.insightsTexto', { n: insights.length })" :carregando="gerando" @abrir="abrir('insights')"
             />
             <AtalhoPopup
-              icone="alvo" titulo='E se...?' cor="#66c0f4" :texto="melhorCenario"
+              icone="alvo" :titulo="t('previsao.atalhos.cenarios')" cor="#66c0f4" :texto="melhorCenario"
               :carregando="carregandoCenarios" :desativado="!cenarios.length" @abrir="abrir('cenarios')"
             />
           </div>
 
           <p class="modelo-info">
-            Modelo: {{ resultado.modelo?.nome }}
-            <template v-if="roc"> · ROC AUC {{ roc.toFixed(3) }} na validação</template>
+            {{ t('previsao.modelo', { nome: nomeModelo(resultado.modelo) }) }}<template v-if="roc">{{ t('previsao.roc', { roc: roc.toFixed(3) }) }}</template>
           </p>
         </template>
       </div>
     </div>
 
     <!-- Pop-up: formulário do jogo -->
-    <JanelaPopup v-model="popupJogo" titulo="Seu jogo" subtitulo="Descreva o jogo que você vai lançar" tamanho="m">
+    <JanelaPopup v-model="popupJogo" :titulo="t('previsao.seuJogo')" :subtitulo="t('previsao.form.subtitulo')" tamanho="m">
       <form id="form-jogo" class="formulario" @submit.prevent="prever">
         <fieldset>
-          <legend>Sobre o jogo</legend>
-          <label>Nome (opcional)
-            <input v-model="entrada.nome" placeholder="Ex.: Lendas do Cerrado" />
+          <legend>{{ t('previsao.form.sobre') }}</legend>
+          <label>{{ t('previsao.form.nome') }}
+            <input v-model="entrada.nome" :placeholder="t('previsao.form.nomeExemplo')" />
           </label>
           <div class="campo">
-            <span>Gêneros <small class="contador">{{ entrada.generos.length }} escolhido(s)</small></span>
+            <span>{{ t('previsao.form.generos') }} <small class="contador">{{ t('previsao.form.escolhidos', { n: entrada.generos.length }) }}</small></span>
             <div class="chips">
               <button
                 v-for="g in GENEROS" :key="g" type="button"
                 :class="['chip', { ativo: entrada.generos.includes(g) }]"
                 @click="alternar(entrada.generos, g)"
-              >{{ g }}</button>
+              >{{ nomeGenero(g) }}</button>
             </div>
           </div>
         </fieldset>
 
         <fieldset>
-          <legend>Lançamento</legend>
+          <legend>{{ t('previsao.form.lancamento') }}</legend>
           <div class="campo">
-            <span>Plataformas</span>
+            <span>{{ t('previsao.form.plataformas') }}</span>
             <div class="chips">
               <button
                 v-for="p in PLATAFORMAS" :key="p.id" type="button"
@@ -418,51 +416,51 @@ const IDADES = { 0: 'Livre', 10: '10+', 13: '13+', 17: '17+', 18: '18+' }
             </div>
           </div>
           <div class="linha">
-            <label>Preço (US$)
+            <label>{{ t('previsao.form.preco') }}
               <input :value="precoTexto" type="text" inputmode="decimal" placeholder="0.00" @input="digitarPreco" @blur="sairDoPreco" />
             </label>
-            <label>Ano de lançamento
+            <label>{{ t('previsao.form.ano') }}
               <input v-model.number="entrada.ano" type="number" min="1997" max="2035" />
             </label>
           </div>
         </fieldset>
 
         <fieldset>
-          <legend>Detalhes</legend>
+          <legend>{{ t('previsao.form.detalhes') }}</legend>
           <div class="linha">
-            <label>Idade mínima
+            <label>{{ t('previsao.form.idade') }}
               <select v-model.number="entrada.idadeMinima">
-                <option :value="0">Livre</option>
+                <option :value="0">{{ t('previsao.livre') }}</option>
                 <option :value="10">10+</option>
                 <option :value="13">13+</option>
                 <option :value="17">17+</option>
                 <option :value="18">18+</option>
               </select>
             </label>
-            <label>Conquistas: <b>{{ entrada.conquistas }}</b>
+            <label>{{ t('previsao.form.conquistas') }} <b>{{ entrada.conquistas }}</b>
               <input v-model.number="entrada.conquistas" type="range" min="0" max="150" class="slider" />
             </label>
           </div>
           <label class="check">
-            <input v-model="entrada.multiplayer" type="checkbox" /> Possui multiplayer
+            <input v-model="entrada.multiplayer" type="checkbox" /> {{ t('previsao.form.multiplayer') }}
           </label>
         </fieldset>
-        <p v-if="!podeEnviar" class="falta">Escolha pelo menos um gênero e uma plataforma.</p>
+        <p v-if="!podeEnviar" class="falta">{{ t('previsao.faltaForm') }}</p>
       </form>
       <template #rodape>
-        <button type="button" class="btn btn-escuro" @click="popup = null">Salvar e fechar</button>
-        <button type="submit" form="form-jogo" class="btn btn-verde" :disabled="enviando || !podeEnviar">Prever avaliação</button>
+        <button type="button" class="btn btn-escuro" @click="popup = null">{{ t('previsao.form.salvar') }}</button>
+        <button type="submit" form="form-jogo" class="btn btn-verde" :disabled="enviando || !podeEnviar">{{ t('previsao.preverAvaliacao') }}</button>
       </template>
     </JanelaPopup>
 
     <template v-if="resultado">
       <!-- Pop-up: fatores -->
-      <JanelaPopup v-model="popupFatores" titulo="O que mais pesou" cor="#b77cf2" tamanho="m"
-                   :subtitulo="`Chance de ${pct}% · ${veredito.texto}`">
-        <p class="explica">Pontos percentuais que cada característica soma ou tira, comparado a um jogo típico do dataset.</p>
+      <JanelaPopup v-model="popupFatores" :titulo="t('previsao.atalhos.fatores')" cor="#b77cf2" tamanho="m"
+                   :subtitulo="t('previsao.fatores.subtitulo', { pct, veredito: veredito.texto })">
+        <p class="explica">{{ t('previsao.fatores.explica') }}</p>
         <ul class="fatores">
-          <li v-for="f in resultado.fatores" :key="f.nome" :title="`${EXPLICA_FATOR[f.nome] ?? f.nome}: ${f.valor >= 0 ? 'soma' : 'tira'} ${Math.abs(f.valor).toFixed(1)} pontos percentuais`">
-            <span class="nome">{{ f.nome }}</span>
+          <li v-for="f in resultado.fatores" :key="f.nome" :title="t(f.valor >= 0 ? 'previsao.fatores.soma' : 'previsao.fatores.tira', { explica: explicaFator(f.nome), valor: Math.abs(f.valor).toFixed(1) })">
+            <span class="nome">{{ nomeFator(f.nome) }}</span>
             <div class="trilho">
               <i :class="f.valor >= 0 ? 'pos' : 'neg'" :style="{ width: (Math.abs(f.valor) / maiorFator()) * 50 + '%' }" />
             </div>
@@ -470,50 +468,49 @@ const IDADES = { 0: 'Livre', 10: '10+', 13: '13+', 17: '17+', 18: '18+' }
           </li>
         </ul>
         <p class="modelo-info">
-          Modelo: {{ resultado.modelo?.nome }}
-          <template v-if="roc"> · ROC AUC {{ roc.toFixed(3) }} na validação</template>
-          <InfoBotao titulo="Sobre as previsões" lado="cima">
-            <p>A chance é uma <b>estimativa estatística</b>: o modelo olha jogos já lançados com perfil parecido com o seu.</p>
-            <p>Ela não é uma garantia. Qualidade, marketing e o momento do lançamento também pesam e não estão nos dados.</p>
+          {{ t('previsao.modelo', { nome: nomeModelo(resultado.modelo) }) }}<template v-if="roc">{{ t('previsao.roc', { roc: roc.toFixed(3) }) }}</template>
+          <InfoBotao :titulo="t('previsao.fatores.sobreTitulo')" lado="cima">
+            <p v-html="t('previsao.fatores.sobre1')" />
+            <p>{{ t('previsao.fatores.sobre2') }}</p>
           </InfoBotao>
         </p>
       </JanelaPopup>
 
       <!-- Pop-up: preço -->
-      <JanelaPopup v-if="analisePreco" v-model="popupPreco" titulo="Seu preço x mercado" cor="#a4d007" tamanho="m"
-                   subtitulo="Comparado com os lançamentos recentes do seu gênero">
+      <JanelaPopup v-if="analisePreco" v-model="popupPreco" :titulo="t('previsao.atalhos.preco')" cor="#a4d007" tamanho="m"
+                   :subtitulo="t('previsao.precoPopup.subtitulo')">
         <AnalisePreco :analise="analisePreco" class="sem-moldura" />
       </JanelaPopup>
 
       <!-- Pop-up: insights -->
-      <JanelaPopup v-model="popupInsights" titulo="Insights do resultado" cor="#f5a623" tamanho="m"
-                   subtitulo="O resultado explicado em linguagem simples">
+      <JanelaPopup v-model="popupInsights" :titulo="t('previsao.insightsPopup.titulo')" cor="#f5a623" tamanho="m"
+                   :subtitulo="t('previsao.insightsPopup.subtitulo')">
         <InsightsLista :itens="insights" />
       </JanelaPopup>
 
       <!-- Pop-up: simulações -->
-      <JanelaPopup v-model="popupCenarios" titulo="E se...? Simulações no modelo" tamanho="g"
-                   :subtitulo="`Seu jogo hoje: ${pct}% de chance`">
-        <p class="explica">Cada linha é o seu jogo com <b>uma</b> mudança, rodado de novo no modelo. <b>Aplicar</b> usa a mudança no seu jogo e gera tudo de novo.</p>
+      <JanelaPopup v-model="popupCenarios" :titulo="t('previsao.cenariosPopup.titulo')" tamanho="g"
+                   :subtitulo="t('previsao.cenariosPopup.subtitulo', { pct })">
+        <p class="explica" v-html="t('previsao.cenariosPopup.explica')" />
         <ul class="cenarios">
-          <li v-for="c in cenarios" :key="c.nome">
+          <li v-for="c in cenarios" :key="c.chave + JSON.stringify(c.mudanca)">
             <span class="nome">{{ c.nome }}</span>
             <div class="trilho">
               <i :class="c.delta >= 0 ? 'pos' : 'neg'" :style="{ width: (Math.abs(c.delta) / maiorDelta()) * 50 + '%' }" />
             </div>
             <span class="num" :class="c.delta >= 0 ? 'pos' : 'neg'">{{ Math.round(c.probabilidade * 100) }}% <small>({{ c.delta >= 0 ? '+' : '' }}{{ c.delta.toFixed(1) }})</small></span>
-            <button type="button" class="aplicar" :disabled="enviando" @click="aplicarCenario(c)">Aplicar</button>
+            <button type="button" class="aplicar" :disabled="enviando" @click="aplicarCenario(c)">{{ t('previsao.cenariosPopup.aplicar') }}</button>
           </li>
         </ul>
       </JanelaPopup>
 
       <!-- Pop-up: chat -->
-      <JanelaPopup ref="janelaChat" v-model="popupChat" titulo="Pergunte sobre o resultado" minimizavel cor="#a4d007" tamanho="g"
-                   subtitulo="Os agentes recebem o seu jogo, a previsão, os fatores e as simulações junto com a pergunta">
+      <JanelaPopup ref="janelaChat" v-model="popupChat" :titulo="t('previsao.chatPopup.titulo')" minimizavel cor="#a4d007" tamanho="g"
+                   :subtitulo="t('previsao.chatPopup.subtitulo')">
         <ChatPainel
           v-if="!gerando"
-          titulo="Chat com os agentes"
-          :boas-vindas="`Previsão pronta: ${pct}% de chance. Quer entender o porquê ou saber o que mudar? Pergunte!`"
+          :titulo="t('previsao.chatPopup.painel')"
+          :boas-vindas="t('previsao.chatPopup.boasVindas', { pct })"
           :sugestoes="sugestoesChat"
           :contexto="contexto"
           altura="360px"

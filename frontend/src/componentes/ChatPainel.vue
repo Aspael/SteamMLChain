@@ -6,11 +6,12 @@ import { AGENTES, estado, executarPergunta } from '@/servicos/orquestrador'
 import { formatarResposta } from '@/servicos/texto'
 import MetricasCartoes from './MetricasCartoes.vue'
 import PlanoEquipe from './PlanoEquipe.vue'
+import { t } from '@/i18n'
 
 const props = defineProps({
-  titulo: { type: String, default: 'Converse com os agentes' },
+  titulo: { type: String, default: '' }, // vazio = texto padrão no idioma atual
   descricao: { type: String, default: '' },
-  boasVindas: { type: String, default: 'Oi! Eu sou o Atlas. Me pergunte qualquer coisa sobre os jogos e eu chamo o agente certo.' },
+  boasVindas: { type: String, default: '' }, // vazio = boas-vindas padrão no idioma atual
   sugestoes: { type: Array, default: () => [] },
   contexto: { type: String, default: '' },
   altura: { type: String, default: '380px' },
@@ -18,11 +19,14 @@ const props = defineProps({
 
 const texto = ref('')
 const historico = ref(null)
-const mensagens = ref([{ autor: 'agente_supervisor', texto: props.boasVindas }])
+// A mensagem de boas-vindas não guarda o texto: acompanha a troca de idioma.
+const boasVindasTexto = computed(() => props.boasVindas || t('orquestrador.chat.boasVindas'))
+const tituloTexto = computed(() => props.titulo || t('orquestrador.chat.titulo'))
+const mensagens = ref([{ autor: 'agente_supervisor', boasVindas: true }])
 
 // Resultado novo na tela: recomeça a conversa.
 watch(() => props.contexto, (novo, antigo) => {
-  if (novo !== antigo) mensagens.value = [{ autor: 'agente_supervisor', texto: props.boasVindas }]
+  if (novo !== antigo) mensagens.value = [{ autor: 'agente_supervisor', boasVindas: true }]
 })
 
 // Últimos passos do orquestrador, para a bolha de "pensando" mostrar o que está acontecendo.
@@ -44,13 +48,13 @@ async function enviar(pergunta = texto.value) {
     const resposta = await executarPergunta(pergunta, { contexto: props.contexto })
     mensagens.value.push({
       autor: 'agente_supervisor',
-      texto: resposta || '(sem resposta)',
+      texto: resposta || t('orquestrador.chat.semResposta'),
       // Métricas calculadas nesta resposta ficam em destaque, acima do texto.
       metricas: estado.metricas.map((m) => ({ ...m, itens: [...m.itens] })),
       formatado: true,
     })
   } catch (erro) {
-    mensagens.value.push({ autor: 'agente_supervisor', texto: `Falha ao falar com os agentes: ${erro.message}`, erro: true })
+    mensagens.value.push({ autor: 'agente_supervisor', texto: t('orquestrador.chat.falha', { erro: erro.message }), erro: true })
   }
   rolar()
 }
@@ -58,27 +62,27 @@ async function enviar(pergunta = texto.value) {
 
 <template>
   <section class="chat cartao">
-    <div class="titulo-secao">{{ titulo }}</div>
+    <div class="titulo-secao">{{ tituloTexto }}</div>
     <p v-if="descricao" class="descricao">{{ descricao }}</p>
 
     <div ref="historico" class="historico" :style="{ height: altura }">
       <div v-for="(m, i) in mensagens" :key="i" :class="['msg', m.autor === 'usuario' ? 'eu' : 'bot', { erro: m.erro }]">
         <div class="autor" :style="{ color: AGENTES[m.autor]?.cor }">
           
-          {{ m.autor === 'usuario' ? 'Você' : AGENTES[m.autor].nome }}
+          {{ m.autor === 'usuario' ? t('orquestrador.chat.voce') : AGENTES[m.autor].nome }}
         </div>
         <div v-if="m.metricas?.length" class="bloco-metricas">
-          <div class="rotulo-metricas">Métricas e dados</div>
+          <div class="rotulo-metricas">{{ t('orquestrador.chat.metricas') }}</div>
           <MetricasCartoes :grupos="m.metricas" compacto />
         </div>
         <!-- formatarResposta escapa todo o HTML antes de aplicar o negrito/listas -->
         <div v-if="m.formatado" class="md" v-html="formatarResposta(m.texto)" />
-        <p v-else>{{ m.texto }}</p>
+        <p v-else>{{ m.boasVindas ? boasVindasTexto : m.texto }}</p>
       </div>
       <div v-if="estado.rodando && mensagens[mensagens.length - 1]?.autor === 'usuario'" class="msg bot digitando">
         <div class="digitando-topo">
           <span class="pontos"><i /><i /><i /></span>
-          {{ estado.agenteAtivo ? `${AGENTES[estado.agenteAtivo].nome} está trabalhando...` : 'Atlas está pensando...' }}
+          {{ estado.agenteAtivo ? t('orquestrador.chat.trabalhando', { nome: AGENTES[estado.agenteAtivo].nome }) : t('orquestrador.chat.pensando') }}
         </div>
         <PlanoEquipe v-if="estado.plano" class="plano-vivo" :plano="estado.plano" :visitados="estado.visitados"
                      :ativo="estado.agenteAtivo" :rodando="estado.rodando" />
@@ -86,7 +90,7 @@ async function enviar(pergunta = texto.value) {
         <ol v-if="passosRecentes.length" class="ao-vivo">
           <li v-for="p in passosRecentes" :key="p.id" :class="p.status">
             <span class="marca"><span v-if="p.status === 'rodando'" class="giro" /><template v-else>✓</template></span>
-            <span :style="{ color: AGENTES[p.agente]?.cor }">{{ AGENTES[p.agente]?.nome ?? 'Sistema' }}</span>
+            <span :style="{ color: AGENTES[p.agente]?.cor }">{{ AGENTES[p.agente]?.nome ?? t('orquestrador.chat.sistema') }}</span>
             {{ p.titulo.replace(AGENTES[p.agente]?.nome ?? '', '').trim() }}
           </li>
         </ol>
@@ -94,13 +98,13 @@ async function enviar(pergunta = texto.value) {
     </div>
 
     <div v-if="sugestoes.length" class="sugestoes">
-      <span class="rotulo">Sugestões:</span>
+      <span class="rotulo">{{ t('orquestrador.chat.sugestoes') }}</span>
       <button v-for="s in sugestoes" :key="s" type="button" :disabled="estado.rodando" @click="enviar(s)">{{ s }}</button>
     </div>
 
     <form class="entrada" @submit.prevent="enviar()">
-      <input v-model="texto" placeholder="Escreva sua pergunta..." :disabled="estado.rodando" maxlength="500" />
-      <button class="btn" :disabled="estado.rodando || !texto.trim()">Enviar</button>
+      <input v-model="texto" :placeholder="t('orquestrador.chat.placeholder')" :disabled="estado.rodando" maxlength="500" />
+      <button class="btn" :disabled="estado.rodando || !texto.trim()">{{ t('orquestrador.chat.enviar') }}</button>
     </form>
   </section>
 </template>

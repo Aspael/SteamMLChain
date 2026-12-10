@@ -173,3 +173,39 @@ def test_envelope_corta_conteudo_grande_e_recusa_tipo_invalido():
     assert env.conteudo["truncado"] and env.conteudo["caracteres"] == 5399
     assert len(env.conteudo["texto"]) == envelope.CONTEUDO_MAX
     assert eventos[0]["envelope"]["id"] == env.id
+
+
+# ---------- idioma da resposta (site em português ou inglês) ----------
+class _GrafoGravador:
+    """Grafo falso que só guarda a mensagem recebida, para conferir o que vai ao LLM."""
+
+    def __init__(self):
+        self.mensagens = None
+
+    def invoke(self, estado):
+        self.mensagens = estado["messages"]
+        return {"messages": [AIMessage(content="ok")]}
+
+
+def test_ingles_anexa_instrucao_de_idioma_fora_dos_blocos(rec):
+    from steam_agent.orchestrator import idioma
+
+    grafo = _GrafoGravador()
+    executar_pergunta("Quais RPGs?", [].append, grafo=grafo, idioma_resposta="en")
+    conteudo = grafo.mensagens[0]["content"]
+    assert "em inglês (English)" in conteudo
+    # a instrução é do servidor: fica depois do bloco isolado da pergunta, não dentro dele
+    assert conteudo.index("</entrada_usuario") < conteudo.index("Instrução do servidor")
+    assert idioma.idioma_atual() == "pt"  # volta ao padrão quando a pergunta termina
+
+
+def test_portugues_nao_anexa_instrucao(rec):
+    grafo = _GrafoGravador()
+    executar_pergunta("Quais RPGs?", [].append, grafo=grafo)
+    assert "Instrução do servidor" not in grafo.mensagens[0]["content"]
+
+
+def test_rodape_da_equipe_em_ingles(rec, grafo_falso):
+    resposta = executar_pergunta("Quais RPGs?", [].append, grafo=grafo_falso, idioma_resposta="en")
+    assert "Who worked on this answer" in resposta and "Quem trabalhou" not in resposta
+    assert "**Scout** (Data analyst)" in resposta

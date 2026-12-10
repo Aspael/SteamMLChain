@@ -3,6 +3,7 @@
 // O formato vem do backend (src/steam_agent/orchestrator/envelope.py).
 import { computed, ref } from 'vue'
 import { AGENTES } from '@/servicos/orquestrador'
+import { t } from '@/i18n'
 
 const props = defineProps({
   envelopes: { type: Array, default: () => [] },
@@ -13,19 +14,13 @@ const aberto = ref(null)
 const copiado = ref(null)
 
 const PARTICIPANTES = {
-  usuario: { nome: 'Você', cor: '#c7d5e0' },
-  equipe: { nome: 'Equipe', cor: '#c7d5e0' },
+  usuario: { get nome() { return t('orquestrador.envelopes.voce') }, cor: '#c7d5e0' },
+  equipe: { get nome() { return t('orquestrador.envelopes.equipe') }, cor: '#c7d5e0' },
 }
 const quem = (id) => AGENTES[id] ?? PARTICIPANTES[id] ?? { nome: id, cor: '#8f98a0' }
 
-const TIPOS = {
-  pergunta: 'Pergunta',
-  plano: 'Plano',
-  tarefa: 'Tarefa',
-  resultado: 'Resultado',
-  analise: 'Análise',
-  resposta: 'Resposta',
-}
+const TIPOS = ['pergunta', 'plano', 'tarefa', 'resultado', 'analise', 'resposta']
+const nomeTipo = (tipo) => (TIPOS.includes(tipo) ? t(`orquestrador.envelopes.tipos.${tipo}`) : tipo)
 
 const totais = computed(() => {
   const tokens = props.envelopes.reduce((t, e) => ({
@@ -51,26 +46,23 @@ async function copiar(e) {
 <template>
   <div class="envelopes">
     <div class="topo">
-      <span class="rotulo">Comunicação entre agentes</span>
-      <span class="info">{{ envelopes.length }} envelopes · {{ kb(totais.bytes) }}</span>
+      <span class="rotulo">{{ t('orquestrador.envelopes.rotulo') }}</span>
+      <span class="info">{{ t('orquestrador.envelopes.info', { n: envelopes.length, tamanho: kb(totais.bytes) }) }}</span>
     </div>
 
     <div class="chips">
-      <span v-if="modelo" class="chip modelo" title="Modelo de IA (LLM) que os agentes usaram">
-        <i>modelo</i> {{ modelo }}
+      <span v-if="modelo" class="chip modelo" :title="t('orquestrador.envelopes.modeloTitulo')">
+        <i>{{ t('orquestrador.envelopes.modelo') }}</i> {{ modelo }}
       </span>
-      <span v-if="envelopes[0]?.conversa" class="chip" title="Id da conversa: todos os envelopes desta pergunta">
-        <i>conversa</i> {{ envelopes[0].conversa }}
+      <span v-if="envelopes[0]?.conversa" class="chip" :title="t('orquestrador.envelopes.conversaTitulo')">
+        <i>{{ t('orquestrador.envelopes.conversa') }}</i> {{ envelopes[0].conversa }}
       </span>
-      <span v-if="totais.tokens.entrada || totais.tokens.saida" class="chip" title="Tokens informados pelo provedor">
-        <i>tokens</i> {{ totais.tokens.entrada }} in · {{ totais.tokens.saida }} out
+      <span v-if="totais.tokens.entrada || totais.tokens.saida" class="chip" :title="t('orquestrador.envelopes.tokensTitulo')">
+        <i>{{ t('orquestrador.envelopes.tokens') }}</i> {{ totais.tokens.entrada }} in · {{ totais.tokens.saida }} out
       </span>
     </div>
 
-    <p v-if="!envelopes.length" class="vazio">
-      Cada mensagem entre você, o Atlas e os especialistas aparece aqui como um envelope JSON:
-      quem mandou, para quem, o tipo, o modelo, o tempo e o conteúdo.
-    </p>
+    <p v-if="!envelopes.length" class="vazio">{{ t('orquestrador.envelopes.vazio') }}</p>
 
     <ol v-else class="lista">
       <li v-for="e in envelopes" :key="e.id" :class="['env', e.status, { aberto: aberto === e.id }]">
@@ -81,7 +73,7 @@ async function copiar(e) {
             <span class="seta">→</span>
             <b :style="{ color: quem(e.para).cor }">{{ quem(e.para).nome }}</b>
           </span>
-          <span :class="['tipo', e.tipo]">{{ TIPOS[e.tipo] ?? e.tipo }}</span>
+          <span :class="['tipo', e.tipo]">{{ nomeTipo(e.tipo) }}</span>
           <span v-if="e.status !== 'ok'" class="status">{{ e.status }}</span>
           <span class="meta">
             <template v-if="e.duracao_ms != null">{{ (e.duracao_ms / 1000).toFixed(1) }}s</template>
@@ -90,11 +82,11 @@ async function copiar(e) {
           </span>
         </button>
         <p class="previa">
-          <span v-if="e.isolado" class="isolado" title="Conteúdo tratado como dado não confiável (anti prompt injection)">isolado</span>
+          <span v-if="e.isolado" class="isolado" :title="t('orquestrador.envelopes.isoladoTitulo')">{{ t('orquestrador.envelopes.isolado') }}</span>
           {{ e.conteudo?.texto }}
         </p>
         <div v-if="aberto === e.id" class="json">
-          <button type="button" class="copiar" @click="copiar(e)">{{ copiado === e.id ? 'Copiado ✓' : 'Copiar JSON' }}</button>
+          <button type="button" class="copiar" @click="copiar(e)">{{ copiado === e.id ? t('orquestrador.envelopes.copiado') : t('orquestrador.envelopes.copiar') }}</button>
           <pre>{{ json(e) }}</pre>
         </div>
       </li>

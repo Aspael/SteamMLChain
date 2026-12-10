@@ -1,6 +1,7 @@
 <script setup>
 // Cartões com as métricas que os agentes calcularam (Scout, Nexus, Oráculo), agrupadas por consulta.
 import { AGENTES } from '@/servicos/orquestrador'
+import { t } from '@/i18n'
 
 defineProps({
   grupos: { type: Array, default: () => [] }, // [{ id, agente, titulo, itens: [{ rotulo, valor, tom }] }]
@@ -12,7 +13,7 @@ defineProps({
   <div :class="['metricas', { compacto }]">
     <div v-for="(g, gi) in grupos" :key="g.id ?? gi" class="grupo entra" :style="{ '--i': gi, '--cor': AGENTES[g.agente]?.cor }">
       <div class="cabeca">
-        <b>{{ AGENTES[g.agente]?.nome ?? 'Agente' }}</b>
+        <b>{{ AGENTES[g.agente]?.nome ?? t('orquestrador.metricas.agente') }}</b>
         <span>{{ g.titulo }}</span>
       </div>
       <div class="itens">

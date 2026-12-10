@@ -1,6 +1,7 @@
 <script setup>
 // O plano do Atlas: o que ele entendeu e o que cada especialista faz (com a função de cada um).
 import { AGENTES } from '@/servicos/orquestrador'
+import { t } from '@/i18n'
 
 const props = defineProps({
   plano: { type: Object, default: null },
@@ -9,35 +10,37 @@ const props = defineProps({
   rodando: { type: Boolean, default: false },
 })
 
+// Chave do status (vira classe CSS); o texto vem do idioma atual.
+const CLASSE = { trabalhando: 'trabalhando', entregou: 'entregou', concluido: 'concluído', fila: 'na-fila' }
 function status(agente) {
   if (props.ativo === agente && props.rodando) return 'trabalhando'
-  if (props.visitados.includes(agente)) return props.rodando ? 'entregou' : 'concluído'
-  return 'na fila'
+  if (props.visitados.includes(agente)) return props.rodando ? 'entregou' : 'concluido'
+  return 'fila'
 }
 </script>
 
 <template>
   <div v-if="plano" class="plano">
     <div class="topo">
-      <b :style="{ color: AGENTES.agente_supervisor.cor }">Atlas</b> montou o plano
+      <b :style="{ color: AGENTES.agente_supervisor.cor }">Atlas</b> {{ t('orquestrador.plano.montou') }}
       <span v-if="plano.entendimento" class="entendeu">“{{ plano.entendimento }}”</span>
     </div>
     <ol v-if="plano.tarefas.length" class="tarefas">
-      <li v-for="t in plano.tarefas" :key="t.agente" :style="{ '--cor': AGENTES[t.agente]?.cor }">
+      <li v-for="tf in plano.tarefas" :key="tf.agente" :style="{ '--cor': AGENTES[tf.agente]?.cor }">
         <div class="linha">
-          <b>{{ AGENTES[t.agente]?.nome }}</b>
-          <span class="papel">{{ AGENTES[t.agente]?.papel }}</span>
-          <span :class="['status', status(t.agente).replace(' ', '-')]">{{ status(t.agente) }}</span>
+          <b>{{ AGENTES[tf.agente]?.nome }}</b>
+          <span class="papel">{{ AGENTES[tf.agente]?.papel }}</span>
+          <span :class="['status', CLASSE[status(tf.agente)]]">{{ t(`orquestrador.plano.status.${status(tf.agente)}`) }}</span>
         </div>
-        <div class="funcao">{{ t.funcao || AGENTES[t.agente]?.funcao }}</div>
-        <div class="tarefa"><span>Tarefa:</span> {{ t.tarefa }}</div>
+        <div class="funcao">{{ tf.funcao || AGENTES[tf.agente]?.funcao }}</div>
+        <div class="tarefa"><span>{{ t('orquestrador.plano.tarefa') }}</span> {{ tf.tarefa }}</div>
       </li>
       <li v-if="plano.analise_cruzada" class="cruzada" :style="{ '--cor': AGENTES.agente_recomendacao.cor }">
-        <div class="linha"><b>Nexus</b><span class="papel">Análise de métricas</span></div>
-        <div class="funcao">Depois do Scout, confere os números, compara com o mercado e tira as conclusões.</div>
+        <div class="linha"><b>Nexus</b><span class="papel">{{ t('orquestrador.plano.analisePapel') }}</span></div>
+        <div class="funcao">{{ t('orquestrador.plano.analiseFuncao') }}</div>
       </li>
     </ol>
-    <p v-else class="direto">Pergunta fora do tema dos jogos: o Atlas responde direto, sem acionar a equipe.</p>
+    <p v-else class="direto">{{ t('orquestrador.plano.direto') }}</p>
   </div>
 </template>
 

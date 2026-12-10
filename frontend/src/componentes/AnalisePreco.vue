@@ -1,8 +1,12 @@
 <script setup>
 // Régua de preço: faixa comum dos lançamentos recentes (25% a 75%), mediana e o seu preço.
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import InfoBotao from '@/componentes/InfoBotao.vue'
+import { nomeGenero } from '@/i18n'
 import { formatarPreco } from '@/servicos/moeda'
+
+const { t } = useI18n()
 
 const props = defineProps({ analise: { type: Object, required: true } })
 
@@ -14,12 +18,12 @@ const pct = (v) => `${Math.round(v * 100)}%`
 <template>
   <div class="analise cartao" :style="{ '--cor': analise.veredito.cor }">
     <div class="titulo-secao">
-      Seu preço x lançamentos recentes
-      <InfoBotao titulo="Como essa análise é feita" lado="baixo">
-        <p>Pegamos os <b>{{ analise.total }} lançamentos mais recentes</b> do gênero <b>{{ analise.genero || 'todos' }}</b> no dataset ({{ analise.anoMin }} a {{ analise.anoMax }}) e olhamos só os pagos ({{ analise.amostra }}).</p>
-        <p>A <b>faixa comum</b> é onde fica a metade central dos preços: 25% dos jogos custam menos que o início dela e 25% custam mais que o fim.</p>
-        <p>A <b>mediana</b> é o preço do meio: metade custa menos, metade custa mais.</p>
-        <p v-if="analise.fonte === 'demo'">A API está fora do ar, então a análise usa só os jogos de exemplo.</p>
+      {{ t('precos.titulo') }}
+      <InfoBotao :titulo="t('precos.comoFeitaTitulo')" lado="baixo">
+        <p v-html="t('precos.comoFeita1', { total: analise.total, genero: analise.genero ? nomeGenero(analise.genero) : t('precos.todos'), anoMin: analise.anoMin, anoMax: analise.anoMax, amostra: analise.amostra })" />
+        <p v-html="t('precos.comoFeita2')" />
+        <p v-html="t('precos.comoFeita3')" />
+        <p v-if="analise.fonte === 'demo'">{{ t('precos.comoFeitaDemo') }}</p>
       </InfoBotao>
     </div>
 
@@ -31,21 +35,22 @@ const pct = (v) => `${Math.round(v * 100)}%`
     <div class="regua">
       <div class="trilho">
         <div class="faixa" :style="{ left: pos(analise.p25), width: `calc(${pos(analise.p75)} - ${pos(analise.p25)})` }" />
-        <div class="mediana" :style="{ left: pos(analise.mediana) }"><small>mediana<br />{{ formatarPreco(analise.mediana) }}</small></div>
-        <div class="voce" :style="{ left: pos(analise.preco) }"><span>VOCÊ</span></div>
+        <div class="mediana" :style="{ left: pos(analise.mediana) }"><small>{{ t('precos.mediana') }}<br />{{ formatarPreco(analise.mediana) }}</small></div>
+        <div class="voce" :style="{ left: pos(analise.preco) }"><span>{{ t('precos.voce') }}</span></div>
       </div>
       <div class="legenda">
         <span>{{ formatarPreco(0) }}</span>
-        <span class="comum">faixa comum: {{ formatarPreco(analise.p25) }} a {{ formatarPreco(analise.p75) }}</span>
+        <span class="comum">{{ t('precos.faixaComum', { p25: formatarPreco(analise.p25), p75: formatarPreco(analise.p75) }) }}</span>
         <span>{{ formatarPreco(escala) }}</span>
       </div>
     </div>
 
     <p class="texto">{{ analise.explicacao }}</p>
-    <p v-if="analise.bemVizinhos !== null && analise.vizinhos >= 3" class="texto fraco">
-      Dos {{ analise.vizinhos }} lançamentos com preço parecido com o seu, <b>{{ pct(analise.bemVizinhos) }}</b> foram bem avaliados
-      (no geral do gênero: {{ pct(analise.bemGeral) }}).
-    </p>
+    <p
+      v-if="analise.bemVizinhos !== null && analise.vizinhos >= 3"
+      class="texto fraco"
+      v-html="t('precos.vizinhos', { vizinhos: analise.vizinhos, bem: pct(analise.bemVizinhos), geral: pct(analise.bemGeral) })"
+    />
   </div>
 </template>
 

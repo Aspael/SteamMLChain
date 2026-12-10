@@ -27,7 +27,7 @@ from langgraph.types import Send
 from steam_agent import prompts
 from steam_agent.agentes import agente_dados, agente_modelo, agente_recomendacao
 from steam_agent.agentes.registro import AGENTES
-from steam_agent.orchestrator import envelope
+from steam_agent.orchestrator import envelope, idioma
 from steam_agent.orchestrator.eventos import emitir
 from steam_agent.prompts.isolamento import isolar_dados
 
@@ -146,14 +146,16 @@ def _bloco_resultados(resultados: list[Resultado]) -> str:
 
 def _rodape_equipe(plano: dict, resultados: list[Resultado], analise: str) -> str:
     """O Atlas conta, no fim da resposta, quem trabalhou e qual é a função de cada um."""
-    linhas = [f"- **Atlas** ({AGENTES[SUPERVISOR]['papel']}): entendeu a pergunta e distribuiu as tarefas."]
+    papel_atlas, _ = idioma.papel_e_funcao(SUPERVISOR, AGENTES[SUPERVISOR])
+    linhas = [f"- **Atlas** ({papel_atlas}): {idioma.texto('atlas')}"]
     for r in resultados:
         info = AGENTES[r["agente"]]
-        status = "" if r["ok"] else " (falhou)"
-        linhas.append(f"- **{info['nome']}** ({info['papel']}): {info['funcao']}{status}")
+        papel, funcao = idioma.papel_e_funcao(r["agente"], info)
+        status = "" if r["ok"] else idioma.texto("falhou")
+        linhas.append(f"- **{info['nome']}** ({papel}): {funcao}{status}")
     if analise:
-        linhas.append(f"- **{_nome(ANALISTA)}** (Análise de métricas): conferiu os números do Scout e tirou as conclusões.")
-    return "\n\n---\n**Quem trabalhou nesta resposta**\n" + "\n".join(linhas)
+        linhas.append(f"- **{_nome(ANALISTA)}** ({idioma.texto('analise_papel')}): {idioma.texto('analise')}")
+    return f"\n\n---\n**{idioma.texto('titulo_rodape')}**\n" + "\n".join(linhas)
 
 
 def criar_supervisor(llm: BaseChatModel):
@@ -233,9 +235,7 @@ def criar_supervisor(llm: BaseChatModel):
         plano, resultados = estado["plano"], estado.get("resultados", [])
         analise = estado.get("analise", "")
         if not plano["tarefas"]:
-            texto = plano["resposta_direta"] or (
-                "Posso ajudar com jogos da Steam: dados e métricas (Scout), previsões do modelo "
-                "(Oráculo) e recomendações (Nexus). O que você quer saber?")
+            texto = plano["resposta_direta"] or idioma.texto("sem_tarefas")
             return {"messages": [AIMessage(texto)]}
         emitir("ferramenta", agente=SUPERVISOR, ferramenta="consolidar", detalhe="Juntando métricas, análises e resultados")
         conteudo = _bloco_resultados(resultados)

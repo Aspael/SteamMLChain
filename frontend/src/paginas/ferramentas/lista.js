@@ -3,34 +3,14 @@ import imgChat from '@/assets/ferramentas/chat.svg'
 import imgComparar from '@/assets/ferramentas/comparar.svg'
 import imgExplorar from '@/assets/ferramentas/explorar.svg'
 import imgPrevisao from '@/assets/ferramentas/previsao.svg'
+import { t } from '@/i18n'
+
+// nome é um getter: acompanha o idioma atual.
+const ferramenta = (chave, dados) => ({ ...dados, get nome() { return t(`ferramentas.nomes.${chave}`) } })
 
 export const TOOLS = [
-  {
-    rota: '/ferramentas/previsao',
-    imagem: imgPrevisao,
-    nome: 'Previsão de avaliação',
-    icone: 'grafico',
-    cor: '#b77cf2',
-  },
-  {
-    rota: '/ferramentas/comparar',
-    imagem: imgComparar,
-    nome: 'Comparar dois jogos',
-    icone: 'balanca',
-    cor: '#66c0f4',
-  },
-  {
-    rota: '/ferramentas/agentes',
-    imagem: imgChat,
-    nome: 'Conversar com os agentes',
-    icone: 'chat',
-    cor: '#a4d007',
-  },
-  {
-    rota: '/jogos',
-    imagem: imgExplorar,
-    nome: 'Explorar jogos',
-    icone: 'banco',
-    cor: '#ff8f4d',
-  },
+  ferramenta('previsao', { rota: '/ferramentas/previsao', imagem: imgPrevisao, icone: 'grafico', cor: '#b77cf2' }),
+  ferramenta('comparar', { rota: '/ferramentas/comparar', imagem: imgComparar, icone: 'balanca', cor: '#66c0f4' }),
+  ferramenta('agentes', { rota: '/ferramentas/agentes', imagem: imgChat, icone: 'chat', cor: '#a4d007' }),
+  ferramenta('explorar', { rota: '/jogos', imagem: imgExplorar, icone: 'banco', cor: '#ff8f4d' }),
 ]

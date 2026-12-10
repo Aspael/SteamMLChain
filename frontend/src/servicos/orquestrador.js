@@ -1,6 +1,6 @@
 // Estado do orquestrador compartilhado entre as páginas e o painel "Orquestrador".
 //
-// Contrato esperado da API (POST /chat/stream, body { pergunta, contexto? }):
+// Contrato esperado da API (POST /chat/stream, body { pergunta, contexto?, idioma? }):
 // a resposta é um stream de linhas JSON (NDJSON ou SSE "data: {...}"), uma por evento:
 //   { "tipo": "agente_inicio", "agente": "agente_supervisor", "detalhe": "..." }
 //   { "tipo": "plano", "agente": "agente_supervisor", "entendimento": "...", "analise_cruzada": true,
@@ -16,74 +16,44 @@
 //   { "tipo": "erro",          "detalhe": "..." }
 // Se a API ou o modelo de IA estiverem fora do ar, o chat mostra o erro (não há resposta simulada).
 import { reactive } from 'vue'
+import { t, idiomaAtual } from '@/i18n'
 import { API_URL } from './api'
 
+// Nome, cor, sigla e ícone são fixos; papel e função vêm do idioma atual (getters reativos).
+const agente = (id, dados) => ({
+  ...dados,
+  get papel() { return t(`orquestrador.agentes.${id}.papel`) },
+  get funcao() { return t(`orquestrador.agentes.${id}.funcao`) },
+})
+
 export const AGENTES = {
-  agente_supervisor: {
-    nome: 'Atlas',
-    papel: 'Supervisor',
-    sigla: 'ATL',
-    icone: 'rede',
-    cor: '#66c0f4',
-    funcao: 'Entende a pergunta, monta o plano, distribui as tarefas e junta tudo na resposta final.',
-    ferramentas: ['definir_plano', 'consolidar'],
-  },
-  agente_dados: {
-    nome: 'Scout',
-    papel: 'Analista de dados',
-    sigla: 'SCT',
-    icone: 'banco',
-    cor: '#a4d007',
-    funcao: 'Vasculha o dataset da Steam: busca jogos, filtra e calcula as métricas (avaliação, preço, % bem avaliados).',
-    ferramentas: ['buscar_jogos', 'estatisticas'],
-  },
-  agente_modelo: {
-    nome: 'Oráculo',
-    papel: 'Modelo de ML',
-    sigla: 'ORC',
-    icone: 'chip',
-    cor: '#b77cf2',
-    funcao: 'Usa o modelo campeão (Random Forest) para estimar a chance de um jogo ser bem avaliado.',
-    ferramentas: ['prever_bem_avaliado'],
-  },
-  agente_recomendacao: {
-    nome: 'Nexus',
-    papel: 'Recomendação e métricas',
-    sigla: 'NXS',
-    icone: 'brilho',
-    cor: '#ff8f4d',
-    funcao: 'Indica jogos parecidos, analisa as métricas das recomendações e apoia o Scout interpretando os números.',
-    ferramentas: ['analisar_recomendacoes', 'buscar_similares', 'metricas_do_mercado'],
-  },
+  agente_supervisor: agente('agente_supervisor', {
+    nome: 'Atlas', sigla: 'ATL', icone: 'rede', cor: '#66c0f4', ferramentas: ['definir_plano', 'consolidar'],
+  }),
+  agente_dados: agente('agente_dados', {
+    nome: 'Scout', sigla: 'SCT', icone: 'banco', cor: '#a4d007', ferramentas: ['buscar_jogos', 'estatisticas'],
+  }),
+  agente_modelo: agente('agente_modelo', {
+    nome: 'Oráculo', sigla: 'ORC', icone: 'chip', cor: '#b77cf2', ferramentas: ['prever_bem_avaliado'],
+  }),
+  agente_recomendacao: agente('agente_recomendacao', {
+    nome: 'Nexus', sigla: 'NXS', icone: 'brilho', cor: '#ff8f4d', ferramentas: ['analisar_recomendacoes', 'buscar_similares', 'metricas_do_mercado'],
+  }),
 }
 
 // Explicação em linguagem simples de cada ferramenta que os agentes usam (painel do orquestrador).
-export const FERRAMENTAS = {
-  definir_plano: 'Entende o pedido e divide o trabalho: quem da equipe faz o quê.',
-  rotear: 'Lê o pedido e decide qual especialista deve cuidar dele.',
-  consolidar: 'Junta métricas, análises e resultados em uma resposta única.',
-  buscar_jogos: 'Procura jogos no dataset da Steam e calcula as métricas do grupo encontrado.',
-  estatisticas: 'Calcula avaliação média/mediana, % bem avaliados, preços e compara com o dataset.',
-  analisar_recomendacoes: 'Recomenda jogos parecidos e compara as métricas deles com o jogo de referência.',
-  metricas_do_mercado: 'Busca as métricas do gênero no dataset para comparar com o mercado.',
-  preparar_features: 'Transforma o formulário (gêneros, preço, plataformas...) nos números que o modelo entende.',
-  prever_bem_avaliado: 'Roda o Random Forest e devolve a probabilidade de o jogo ter 80%+ de avaliações positivas.',
-  explicar_fatores: 'Mede quanto cada característica empurrou a probabilidade para cima ou para baixo.',
-  perfil_do_jogador: 'Descobre do que você gosta a partir do jogo citado.',
-  buscar_similares: 'Encontra jogos com gêneros, preço e avaliação parecidos.',
-}
+// Os textos ficam em i18n/*/orquestrador.js; o acesso continua FERRAMENTAS[nome].
+const NOMES_FERRAMENTAS = ['definir_plano', 'rotear', 'consolidar', 'buscar_jogos', 'estatisticas', 'analisar_recomendacoes', 'metricas_do_mercado', 'preparar_features', 'prever_bem_avaliado', 'explicar_fatores', 'perfil_do_jogador', 'buscar_similares']
+export const FERRAMENTAS = Object.defineProperties({}, Object.fromEntries(NOMES_FERRAMENTAS.map((nome) => [
+  nome, { enumerable: true, get: () => t(`orquestrador.ferramentas.${nome}`) },
+])))
 
 // O que cada tipo de passo significa, para a legenda do painel.
-export const TIPOS_PASSO = {
-  agente_inicio: { rotulo: 'Assumiu', texto: 'um agente começou a trabalhar no pedido' },
-  plano: { rotulo: 'Plano', texto: 'o Atlas dividiu o trabalho entre os especialistas' },
-  metricas: { rotulo: 'Métricas', texto: 'números calculados direto do dataset ou do modelo' },
-  roteamento: { rotulo: 'Encaminhou', texto: 'o supervisor passou a tarefa para um especialista' },
-  ferramenta: { rotulo: 'Ferramenta', texto: 'o agente executou uma função (busca, cálculo, modelo)' },
-  agente_fim: { rotulo: 'Concluiu', texto: 'o agente terminou e devolveu o resultado' },
-  resposta: { rotulo: 'Resposta', texto: 'a resposta final foi entregue' },
-  erro: { rotulo: 'Erro', texto: 'algo falhou nessa etapa' },
-}
+const NOMES_TIPOS = ['agente_inicio', 'plano', 'metricas', 'roteamento', 'ferramenta', 'agente_fim', 'resposta', 'erro']
+export const TIPOS_PASSO = Object.fromEntries(NOMES_TIPOS.map((tipo) => [tipo, {
+  get rotulo() { return t(`orquestrador.tipos.${tipo}.rotulo`) },
+  get texto() { return t(`orquestrador.tipos.${tipo}.texto`) },
+}]))
 
 export const estado = reactive({
   rodando: false,
@@ -125,17 +95,19 @@ function finalizar() {
   estado.passos.forEach((p) => { if (p.status === 'rodando') p.status = 'ok' })
 }
 
+// Títulos dos passos montados no front (no idioma atual; o 'detalhe' vem do backend como está).
 const TITULOS = {
-  agente_inicio: (e) => `${AGENTES[e.agente]?.nome ?? e.agente} assumiu`,
-  roteamento: (e) => `Encaminhou para ${AGENTES[e.destino]?.nome ?? e.destino}`,
+  agente_inicio: (e) => t('orquestrador.titulos.assumiu', { nome: AGENTES[e.agente]?.nome ?? e.agente }),
+  roteamento: (e) => t('orquestrador.titulos.encaminhou', { nome: AGENTES[e.destino]?.nome ?? e.destino }),
   plano: (e) => (e.tarefas?.length
-    ? `Plano: ${e.tarefas.map((t) => AGENTES[t.agente]?.nome ?? t.agente).join(' + ')}${e.analise_cruzada ? ' + análise do Nexus' : ''}`
-    : 'Plano: responder direto'),
+    ? t('orquestrador.titulos.plano', { nomes: e.tarefas.map((x) => AGENTES[x.agente]?.nome ?? x.agente).join(' + ') })
+      + (e.analise_cruzada ? t('orquestrador.titulos.planoNexus') : '')
+    : t('orquestrador.titulos.planoDireto')),
   metricas: (e) => e.titulo,
-  ferramenta: (e) => `Ferramenta: ${e.ferramenta}`,
-  agente_fim: (e) => `${AGENTES[e.agente]?.nome ?? e.agente} concluiu`,
-  resposta: () => 'Resposta final entregue',
-  erro: () => 'Erro na execução',
+  ferramenta: (e) => t('orquestrador.titulos.ferramenta', { nome: e.ferramenta }),
+  agente_fim: (e) => t('orquestrador.titulos.concluiu', { nome: AGENTES[e.agente]?.nome ?? e.agente }),
+  resposta: () => t('orquestrador.titulos.resposta'),
+  erro: () => t('orquestrador.titulos.erro'),
 }
 
 export function registrar(evento) {
@@ -168,7 +140,8 @@ export function registrar(evento) {
     agente: agente ?? null,
     ferramenta: evento.ferramenta ?? null,
     destino: evento.destino ?? null,
-    titulo: (TITULOS[tipo] ?? (() => tipo))(evento),
+    // getter: o título acompanha a troca de idioma mesmo depois de registrado
+    get titulo() { return (TITULOS[tipo] ?? (() => tipo))(evento) },
     detalhe: evento.detalhe ?? (tipo === 'resposta' ? (evento.texto || '').replace(/\*\*|^#+\s|\n-{3,}\n/gm, '').slice(0, 280)
       : tipo === 'plano' ? evento.entendimento
         : tipo === 'metricas' ? (evento.itens || []).slice(0, 3).map((i) => `${i.rotulo}: ${i.valor}`).join(' · ') : ''),
@@ -183,11 +156,11 @@ async function executarNaApi(pergunta, contexto = '') {
   const resposta = await fetch(`${API_URL}/chat/stream`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ pergunta: pergunta.slice(0, 2000), contexto: contexto.slice(0, 4000) }),
+    body: JSON.stringify({ pergunta: pergunta.slice(0, 2000), contexto: contexto.slice(0, 4000), idioma: idiomaAtual() }),
   })
   if (!resposta.ok || !resposta.body) {
     const corpo = await resposta.json().catch(() => ({}))
-    throw new Error(corpo.detail || `Erro ${resposta.status} na API`)
+    throw new Error(corpo.detail || t('orquestrador.erroApi', { status: resposta.status }))
   }
 
   estado.modo = 'api'
@@ -236,7 +209,7 @@ export async function executarPergunta(pergunta, opcoes = {}) {
   try {
     return await executarNaApi(pergunta, contexto)
   } catch (erro) {
-    if (erro instanceof TypeError) erro = new Error('não foi possível conectar à API')
+    if (erro instanceof TypeError) erro = new Error(t('orquestrador.erroConexao'))
     registrar({ tipo: 'erro', detalhe: erro.message })
     throw erro
   } finally {

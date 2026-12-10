@@ -2,6 +2,9 @@
 // Lista das etapas de uma geração com o status de cada uma (feita, rodando, pendente),
 // barra de progresso e cronômetro. O estado vem de servicos/progresso.js.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 const props = defineProps({
   // [{ id, texto, dica? }]
@@ -33,7 +36,7 @@ const atual = computed(() => props.etapas.find((e) => e.id === props.progresso.a
       <span v-else-if="progresso.erro" class="marca-erro">!</span>
       <span v-else class="marca-ok">✓</span>
       <strong>
-        {{ progresso.ativo ? (atual?.texto ?? 'Processando') + '...' : progresso.erro ? 'Falhou' : 'Pronto' }}
+        {{ progresso.ativo ? (atual?.texto ?? t('ferramenta.processando')) + '...' : progresso.erro ? t('ferramenta.falhou') : t('ferramenta.pronto') }}
       </strong>
       <span class="tempo">{{ segundos }}s</span>
     </div>

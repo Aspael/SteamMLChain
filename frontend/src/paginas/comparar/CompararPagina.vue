@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import AtalhoPopup from '@/componentes/AtalhoPopup.vue'
 import BotaoOrquestrador from '@/componentes/BotaoOrquestrador.vue'
 import BuscaJogo from '@/componentes/BuscaJogo.vue'
@@ -17,6 +18,8 @@ import { GENEROS, JOGOS_DEMO } from '@/servicos/dadosDemo'
 import { contextoComparacao, insightsComparacao, linhasComparacao } from '@/servicos/insights'
 import { AGENTES, estado, executarTarefaDemo, reproduzirPassosDaApi } from '@/servicos/orquestrador'
 import { criarProgresso, esperar, rolarSeEscondido } from '@/servicos/progresso'
+
+const { t } = useI18n()
 
 const COR_A = '#66c0f4'
 const COR_B = '#ff8f4d'
@@ -44,23 +47,24 @@ function escolher(lado, jogo) {
   popup.value = null
 }
 
-const ETAPAS_PAGINA = [
-  { texto: 'Escolha os jogos', acao: () => abrir(jogoA.value ? 'b' : 'a') },
-  { texto: 'Compare', alvo: 'etapa-resultado' },
-  { texto: 'Veja os insights', acao: () => abrir('insights') },
-  { texto: 'Pergunte no chat', acao: () => abrirChat() },
-]
-const ETAPAS_GERACAO = [
-  { id: 'api', texto: 'Enviando os dois jogos para o modelo', dica: 'Se o servidor estava dormindo (plano gratuito), a primeira resposta pode levar até ~50 s.' },
-  { id: 'agentes', texto: `${AGENTES.agente_dados.nome} e ${AGENTES.agente_modelo.nome} analisando os dois jogos` },
-  { id: 'metricas', texto: 'Comparando as métricas lado a lado' },
-  { id: 'insights', texto: 'Montando os insights' },
-]
+const ETAPAS_PAGINA = computed(() => [
+  { texto: t('comparar.etapas.escolha'), acao: () => abrir(jogoA.value ? 'b' : 'a') },
+  { texto: t('comparar.etapas.compare'), alvo: 'etapa-resultado' },
+  { texto: t('comparar.etapas.insights'), acao: () => abrir('insights') },
+  { texto: t('comparar.etapas.chat'), acao: () => abrirChat() },
+])
+const ETAPAS_GERACAO = computed(() => [
+  { id: 'api', texto: t('comparar.geracao.api'), dica: t('comparar.geracao.apiDica') },
+  { id: 'agentes', texto: t('comparar.geracao.agentes', { dados: AGENTES.agente_dados.nome, modelo: AGENTES.agente_modelo.nome }) },
+  { id: 'metricas', texto: t('comparar.geracao.metricas') },
+  { id: 'insights', texto: t('comparar.geracao.insights') },
+])
 
 const jogoA = ref(null)
 const jogoB = ref(null)
 const comparado = ref(null) // { a, b, prevA, prevB, modo }
-const aviso = ref('')
+const erroApi = ref('') // mensagem do erro; o aviso é montado no idioma atual
+const aviso = computed(() => (erroApi.value ? t('comparar.aviso', { erro: erroApi.value }) : ''))
 const aguardandoApi = ref(false)
 const progresso = criarProgresso()
 const painelResultado = ref(null)
@@ -101,23 +105,23 @@ async function comparar() {
   popupChat.value = false
   const a = jogoA.value
   const b = jogoB.value
-  aviso.value = ''
+  erroApi.value = ''
   comparado.value = null
   destacar.value = false
-  const titulo = `Comparar: ${a.nome} × ${b.nome}`
+  const titulo = t('comparar.passos.tarefa', { a: a.nome, b: b.nome })
   const inicio = [
-    { tipo: 'agente_inicio', agente: 'agente_supervisor', detalhe: 'Pedido de comparação entre dois jogos' },
-    { tipo: 'roteamento', agente: 'agente_supervisor', destino: 'agente_dados', detalhe: 'Buscar as métricas dos dois jogos' },
-    { tipo: 'agente_inicio', agente: 'agente_dados', detalhe: 'Consultando o dataset' },
-    { tipo: 'ferramenta', agente: 'agente_dados', ferramenta: 'buscar_jogos', detalhe: `${a.nome} e ${b.nome} encontrados` },
-    { tipo: 'ferramenta', agente: 'agente_dados', ferramenta: 'estatisticas', detalhe: `diferença de avaliação: ${Math.abs(a.avaliacao - b.avaliacao)} pontos` },
-    { tipo: 'agente_fim', agente: 'agente_dados', detalhe: 'Métricas entregues ao supervisor' },
-    { tipo: 'roteamento', agente: 'agente_supervisor', destino: 'agente_modelo', detalhe: 'Prever a avaliação de cada perfil' },
-    { tipo: 'agente_inicio', agente: 'agente_modelo', detalhe: 'Rodando o modelo para os dois jogos' },
+    { tipo: 'agente_inicio', agente: 'agente_supervisor', detalhe: t('comparar.passos.pedido') },
+    { tipo: 'roteamento', agente: 'agente_supervisor', destino: 'agente_dados', detalhe: t('comparar.passos.buscarMetricas') },
+    { tipo: 'agente_inicio', agente: 'agente_dados', detalhe: t('comparar.passos.consultando') },
+    { tipo: 'ferramenta', agente: 'agente_dados', ferramenta: 'buscar_jogos', detalhe: t('comparar.passos.encontrados', { a: a.nome, b: b.nome }) },
+    { tipo: 'ferramenta', agente: 'agente_dados', ferramenta: 'estatisticas', detalhe: t('comparar.passos.diferenca', { pontos: Math.abs(a.avaliacao - b.avaliacao) }) },
+    { tipo: 'agente_fim', agente: 'agente_dados', detalhe: t('comparar.passos.entregues') },
+    { tipo: 'roteamento', agente: 'agente_supervisor', destino: 'agente_modelo', detalhe: t('comparar.passos.prever') },
+    { tipo: 'agente_inicio', agente: 'agente_modelo', detalhe: t('comparar.passos.rodando') },
   ]
   const fim = [
-    { tipo: 'agente_fim', agente: 'agente_modelo', detalhe: 'Previsões prontas' },
-    { tipo: 'agente_fim', agente: 'agente_supervisor', detalhe: 'Comparação enviada para a tela' },
+    { tipo: 'agente_fim', agente: 'agente_modelo', detalhe: t('comparar.passos.prontas') },
+    { tipo: 'agente_fim', agente: 'agente_supervisor', detalhe: t('comparar.passos.enviada') },
   ]
 
   progresso.iniciar('api')
@@ -139,14 +143,14 @@ async function comparar() {
     ])
     resultado = { a, b, prevA, prevB, modo: 'api' }
   } catch (erro) {
-    aviso.value = `API indisponível (${erro.message}). A previsão do modelo abaixo é uma simulação.`
+    erroApi.value = erro.message
     const prevA = previsaoLocal(a)
     const prevB = previsaoLocal(b)
     progresso.marcar('agentes')
     await executarTarefaDemo(titulo, [
       ...inicio.map((e) => [350, e]),
-      [500, { tipo: 'ferramenta', agente: 'agente_modelo', ferramenta: 'prever_bem_avaliado', detalhe: `A · ${a.nome}: ${Math.round(prevA.probabilidade * 100)}% (simulação)` }],
-      [500, { tipo: 'ferramenta', agente: 'agente_modelo', ferramenta: 'prever_bem_avaliado', detalhe: `B · ${b.nome}: ${Math.round(prevB.probabilidade * 100)}% (simulação)` }],
+      [500, { tipo: 'ferramenta', agente: 'agente_modelo', ferramenta: 'prever_bem_avaliado', detalhe: t('comparar.passos.simulacao', { lado: 'A', nome: a.nome, pct: Math.round(prevA.probabilidade * 100) }) }],
+      [500, { tipo: 'ferramenta', agente: 'agente_modelo', ferramenta: 'prever_bem_avaliado', detalhe: t('comparar.passos.simulacao', { lado: 'B', nome: b.nome, pct: Math.round(prevB.probabilidade * 100) }) }],
       ...fim.map((e) => [250, e]),
     ])
     resultado = { a, b, prevA, prevB, modo: 'demo' }
@@ -172,7 +176,7 @@ const placar = computed(() => ({
 const insights = computed(() => (comparado.value ? insightsComparacao(comparado.value.a, comparado.value.b, comparado.value.prevA, comparado.value.prevB) : []))
 const contexto = computed(() => (comparado.value ? contextoComparacao(comparado.value.a, comparado.value.b, comparado.value.prevA, comparado.value.prevB) : ''))
 const sugestoesChat = computed(() => (comparado.value
-  ? ['Qual dos dois vale mais a pena?', 'Por que o modelo errou (ou acertou)?', 'O que eles têm em comum?', `Jogos parecidos com ${comparado.value.a.nome}?`]
+  ? [t('comparar.sugestoes.vale'), t('comparar.sugestoes.modelo'), t('comparar.sugestoes.comum'), t('comparar.sugestoes.parecidos', { nome: comparado.value.a.nome })]
   : []))
 
 const gerando = computed(() => progresso.estado.ativo)
@@ -192,21 +196,21 @@ const vencedor = computed(() => {
 
 <template>
   <section>
-    <CabecalhoFerramenta titulo="Comparar dois jogos" :etapas="ETAPAS_PAGINA" :atual="etapaAtual" :gerando="gerando" />
+    <CabecalhoFerramenta :titulo="t('comparar.titulo')" :etapas="ETAPAS_PAGINA" :atual="etapaAtual" :gerando="gerando" />
 
     <div class="barra-acoes">
       <BotaoOrquestrador />
       <button type="button" class="botao-pilula" :disabled="!comparado || gerando" @click="abrirChat()">
         <Icone nome="chat" :tamanho="16" />
-        <span class="nome">Chat</span>
-        <small>{{ comparado && !gerando ? 'pergunte sobre a comparação' : 'abre após comparar' }}</small>
+        <span class="nome">{{ t('comparar.chat') }}</span>
+        <small>{{ comparado && !gerando ? t('comparar.chatPronto') : t('comparar.chatEspera') }}</small>
       </button>
     </div>
 
     <div class="layout">
       <!-- 1. Escolha: cada lado abre o pop-up de busca -->
       <div id="etapa-entrada" class="cartao bloco escolha">
-        <div class="titulo-secao"><span class="num-etapa">1</span> Escolha os jogos</div>
+        <div class="titulo-secao"><span class="num-etapa">1</span> {{ t('comparar.escolhaJogos') }}</div>
 
         <div class="duelo">
           <button
@@ -215,44 +219,43 @@ const vencedor = computed(() => {
             :style="{ '--cor': lado === 'a' ? COR_A : COR_B, order: lado === 'a' ? 0 : 2 }"
             :disabled="enviando" @click="abrir(lado)"
           >
-            <span class="lado-rotulo">Jogo {{ lado.toUpperCase() }}</span>
+            <span class="lado-rotulo">{{ t('comparar.jogoLado', { lado: lado.toUpperCase() }) }}</span>
             <template v-if="lado === 'a' ? jogoA : jogoB">
               <CapaJogo :jogo="lado === 'a' ? jogoA : jogoB" />
               <strong>{{ (lado === 'a' ? jogoA : jogoB).nome }}</strong>
-              <small>{{ (lado === 'a' ? jogoA : jogoB).ano }} · {{ (lado === 'a' ? jogoA : jogoB).avaliacao }}% positivas</small>
-              <span class="trocar">Trocar jogo</span>
+              <small>{{ t('comparar.positivas', { ano: (lado === 'a' ? jogoA : jogoB).ano, nota: (lado === 'a' ? jogoA : jogoB).avaliacao }) }}</small>
+              <span class="trocar">{{ t('comparar.trocar') }}</span>
             </template>
             <template v-else>
               <span class="mais">+</span>
-              <strong>Escolher jogo</strong>
-              <small>Clique para buscar</small>
+              <strong>{{ t('comparar.escolher') }}</strong>
+              <small>{{ t('comparar.cliqueBuscar') }}</small>
             </template>
           </button>
 
           <div class="versus">
             <span>VS</span>
-            <button v-if="jogoA || jogoB" type="button" class="inverter" title="Trocar A e B" :disabled="enviando" @click="inverter">⇄</button>
+            <button v-if="jogoA || jogoB" type="button" class="inverter" :title="t('comparar.trocarAB')" :disabled="enviando" @click="inverter">⇄</button>
           </div>
         </div>
 
-        <p v-if="mesmoJogo" class="aviso">Escolha dois jogos diferentes.</p>
+        <p v-if="mesmoJogo" class="aviso">{{ t('comparar.diferentes') }}</p>
         <div class="botoes">
           <button class="btn btn-verde grande" :disabled="!podeComparar || enviando" @click="comparar">
             <span v-if="enviando" class="spinner" />
-            {{ enviando ? 'Comparando...' : comparado ? 'Comparar de novo' : 'Comparar' }}
+            {{ enviando ? t('comparar.comparando') : comparado ? t('comparar.compararDeNovo') : t('comparar.comparar') }}
           </button>
-          <button v-if="!jogoA && !jogoB" type="button" class="btn btn-escuro" @click="exemplo">Usar exemplo</button>
+          <button v-if="!jogoA && !jogoB" type="button" class="btn btn-escuro" @click="exemplo">{{ t('comparar.usarExemplo') }}</button>
         </div>
       </div>
 
       <!-- 2. Resultado: placar aqui; tabela, insights e chat em pop-ups -->
       <div id="etapa-resultado" ref="painelResultado" class="cartao bloco resultado" :class="{ novo: destacar }">
-        <div class="titulo-secao"><span class="num-etapa">2</span> Resultado
-          <InfoBotao titulo="Como funciona a comparação">
-            <p>Escolha os dois jogos e clique em <b>Comparar</b>.</p>
-            <p>Você recebe o <b>placar de vitórias</b> por métrica, a <b>tabela lado a lado</b> (avaliação real, preço, ano, plataformas e gêneros em comum),
-              a <b>previsão do modelo</b> para cada um e insights da comparação.</p>
-            <p>Cada detalhe abre num pop-up, e o chat responde perguntas sobre os dois jogos.</p>
+        <div class="titulo-secao"><span class="num-etapa">2</span> {{ t('comparar.resultado') }}
+          <InfoBotao :titulo="t('comparar.infoTitulo')">
+            <p v-html="t('comparar.info1')" />
+            <p v-html="t('comparar.info2')" />
+            <p>{{ t('comparar.info3') }}</p>
           </InfoBotao>
         </div>
         <p v-if="aviso" class="aviso">{{ aviso }}</p>
@@ -261,33 +264,33 @@ const vencedor = computed(() => {
         <ProgressoGeracao v-if="gerando" :etapas="ETAPAS_GERACAO" :progresso="progresso.estado" class="progresso-topo" />
 
         <div v-if="gerando && !comparado" class="esqueleto">
-          <span class="gerando-rotulo">O placar aparece aqui assim que os agentes terminarem...</span>
+          <span class="gerando-rotulo">{{ t('comparar.esperaPlacar') }}</span>
           <div class="linha-fake alta" /><div class="linha-fake" /><div class="linha-fake media" />
         </div>
 
         <template v-if="comparado">
           <div class="placar entra">
             <div class="lado" :style="{ '--cor': COR_A }">
-              <small>Jogo A</small>
+              <small>{{ t('comparar.jogoLado', { lado: 'A' }) }}</small>
               <strong>{{ comparado.a.nome }}</strong>
               <b>{{ placar.a }}</b>
             </div>
             <div class="meio">
-              <small>vitórias por métrica</small>
-              <span v-if="vencedor" :style="{ color: vencedor.cor }">{{ vencedor.nome }} vence</span>
-              <span v-else>Empate</span>
+              <small>{{ t('comparar.vitorias') }}</small>
+              <span v-if="vencedor" :style="{ color: vencedor.cor }">{{ t('comparar.vence', { nome: vencedor.nome }) }}</span>
+              <span v-else>{{ t('comparar.empate') }}</span>
             </div>
             <div class="lado direita" :style="{ '--cor': COR_B }">
-              <small>Jogo B</small>
+              <small>{{ t('comparar.jogoLado', { lado: 'B' }) }}</small>
               <strong>{{ comparado.b.nome }}</strong>
               <b>{{ placar.b }}</b>
             </div>
           </div>
 
-          <div class="subtitulo">Detalhes <small>clique para abrir</small></div>
+          <div class="subtitulo">{{ t('comparar.detalhes') }} <small>{{ t('comum.cliqueParaAbrir') }}</small></div>
           <div class="atalhos">
-            <AtalhoPopup icone="balanca" titulo="Tabela lado a lado" :texto="`${linhas.length + 1} métricas comparadas`" @abrir="abrir('tabela')" />
-            <AtalhoPopup icone="lampada" titulo="Insights" cor="#f5a623" :texto="`${insights.length} pontos sobre a comparação`" :carregando="gerando" @abrir="abrir('insights')" />
+            <AtalhoPopup icone="balanca" :titulo="t('comparar.tabela')" :texto="t('comparar.metricasComparadas', { n: linhas.length + 1 })" @abrir="abrir('tabela')" />
+            <AtalhoPopup icone="lampada" :titulo="t('comparar.insights')" cor="#f5a623" :texto="t('comparar.pontosInsights', { n: insights.length })" :carregando="gerando" @abrir="abrir('insights')" />
           </div>
         </template>
       </div>
@@ -297,14 +300,14 @@ const vencedor = computed(() => {
     <JanelaPopup
       v-for="lado in ['a', 'b']" :key="'popup-' + lado"
       :model-value="popup === lado"
-      :titulo="`Escolher o jogo ${lado.toUpperCase()}`" :cor="lado === 'a' ? COR_A : COR_B" tamanho="m"
-      subtitulo="Busque qualquer jogo do dataset pelo nome"
+      :titulo="t('comparar.escolherLado', { lado: lado.toUpperCase() })" :cor="lado === 'a' ? COR_A : COR_B" tamanho="m"
+      :subtitulo="t('comparar.escolherSub')"
       @update:model-value="(v) => (popup = v ? lado : null)"
     >
       <div class="escolher">
-        <BuscaJogo :model-value="null" :rotulo="`Jogo ${lado.toUpperCase()}`" :cor="lado === 'a' ? COR_A : COR_B" @update:model-value="(j) => escolher(lado, j)" />
+        <BuscaJogo :model-value="null" :rotulo="t('comparar.jogoLado', { lado: lado.toUpperCase() })" :cor="lado === 'a' ? COR_A : COR_B" @update:model-value="(j) => escolher(lado, j)" />
         <div class="rapidos">
-          <span>Ou escolha um destes:</span>
+          <span>{{ t('comparar.ouEscolha') }}</span>
           <div class="rapidos-grade">
             <button v-for="j in RAPIDOS" :key="j.id" type="button" class="rapido" @click="escolher(lado, j)">
               <CapaJogo :jogo="j" />
@@ -317,11 +320,11 @@ const vencedor = computed(() => {
 
     <template v-if="comparado">
       <!-- Pop-up: tabela -->
-      <JanelaPopup v-model="popupTabela" titulo="Tabela lado a lado" tamanho="g"
+      <JanelaPopup v-model="popupTabela" :titulo="t('comparar.tabela')" tamanho="g"
                    :subtitulo="`${comparado.a.nome} × ${comparado.b.nome}`">
         <table>
           <thead>
-            <tr><th>Métrica</th><th :style="{ color: COR_A }">A · {{ comparado.a.nome }}</th><th :style="{ color: COR_B }">B · {{ comparado.b.nome }}</th></tr>
+            <tr><th>{{ t('comparar.metrica') }}</th><th :style="{ color: COR_A }">A · {{ comparado.a.nome }}</th><th :style="{ color: COR_B }">B · {{ comparado.b.nome }}</th></tr>
           </thead>
           <tbody>
             <tr v-for="l in linhas" :key="l.nome">
@@ -330,31 +333,28 @@ const vencedor = computed(() => {
               <td :class="{ vence: l.melhor === 'b' }" :style="{ '--cor': COR_B }">{{ l.b }}</td>
             </tr>
             <tr>
-              <td class="metrica">Gêneros<small>destacados = em comum</small></td>
+              <td class="metrica">{{ t('comparar.generos') }}<small>{{ t('comparar.generosDica') }}</small></td>
               <td><div class="generos"><GeneroTag v-for="g in comparado.a.generos" :key="g" :genero="g" :class="{ comum: comparado.b.generos.includes(g) }" /></div></td>
               <td><div class="generos"><GeneroTag v-for="g in comparado.b.generos" :key="g" :genero="g" :class="{ comum: comparado.a.generos.includes(g) }" /></div></td>
             </tr>
           </tbody>
         </table>
-        <p class="nota">
-          A previsão do modelo usa só o perfil (gêneros, preço, plataformas, ano). Idade, conquistas e multiplayer
-          não estão na ficha e entram como valores neutros.
-        </p>
+        <p class="nota">{{ t('comparar.nota') }}</p>
       </JanelaPopup>
 
       <!-- Pop-up: insights -->
-      <JanelaPopup v-model="popupInsights" titulo="Insights da comparação" cor="#f5a623" tamanho="m"
-                   subtitulo="A comparação explicada em linguagem simples">
+      <JanelaPopup v-model="popupInsights" :titulo="t('comparar.insightsTitulo')" cor="#f5a623" tamanho="m"
+                   :subtitulo="t('comparar.insightsSub')">
         <InsightsLista :itens="insights" />
       </JanelaPopup>
 
       <!-- Pop-up: chat -->
-      <JanelaPopup ref="janelaChat" v-model="popupChat" titulo="Pergunte sobre a comparação" minimizavel cor="#a4d007" tamanho="g"
-                   subtitulo="Os agentes recebem as métricas dos dois jogos junto com a pergunta">
+      <JanelaPopup ref="janelaChat" v-model="popupChat" :titulo="t('comparar.chatTitulo')" minimizavel cor="#a4d007" tamanho="g"
+                   :subtitulo="t('comparar.chatSub')">
         <ChatPainel
           v-if="!gerando"
-          titulo="Chat com os agentes"
-          :boas-vindas="`Comparei ${comparado.a.nome} e ${comparado.b.nome}. O que você quer saber?`"
+          :titulo="t('comparar.chatPainel')"
+          :boas-vindas="t('comparar.boasVindas', { a: comparado.a.nome, b: comparado.b.nome })"
           :sugestoes="sugestoesChat"
           :contexto="contexto"
           altura="360px"

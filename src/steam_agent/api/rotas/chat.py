@@ -41,7 +41,8 @@ def conversar(entrada: Pergunta, request: Request, _=Depends(exigir_recursos)):
 
     def trabalhar():
         try:
-            grafo.executar_pergunta(entrada.pergunta, fila.put, contexto=entrada.contexto, ip=ip)
+            grafo.executar_pergunta(entrada.pergunta, fila.put, contexto=entrada.contexto, ip=ip,
+                                   idioma_resposta=entrada.idioma)
         except Exception:  # noqa: BLE001 - o erro já foi emitido como evento
             pass
         finally:

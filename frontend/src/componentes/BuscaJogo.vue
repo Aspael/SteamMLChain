@@ -1,13 +1,16 @@
 <script setup>
 // Campo de busca com sugestões de jogos (API ou, se ela estiver fora do ar, os jogos de exemplo).
 import { ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import CapaJogo from '@/componentes/CapaJogo.vue'
 import { jogosApi } from '@/servicos/api'
 import { JOGOS_DEMO } from '@/servicos/dadosDemo'
 
+const { t } = useI18n()
+
 const props = defineProps({
   modelValue: { type: Object, default: null },
-  rotulo: { type: String, default: 'Jogo' },
+  rotulo: { type: String, default: '' }, // vazio = 'Jogo' no idioma atual
   cor: { type: String, default: 'var(--destaque)' },
 })
 const emit = defineEmits(['update:modelValue'])
@@ -51,31 +54,31 @@ function escolher(j) {
 
 <template>
   <div class="busca-jogo" :style="{ '--cor': cor }">
-    <span class="rotulo">{{ rotulo }}</span>
+    <span class="rotulo">{{ rotulo || t('busca.jogo') }}</span>
 
     <div v-if="props.modelValue" class="escolhido">
       <CapaJogo :jogo="props.modelValue" />
       <div class="info">
         <strong>{{ props.modelValue.nome }}</strong>
-        <small>{{ props.modelValue.ano }} · {{ props.modelValue.avaliacao }}% positivas</small>
-        <button type="button" class="trocar" @click="emit('update:modelValue', null)">Trocar jogo</button>
+        <small>{{ t('busca.positivas', { ano: props.modelValue.ano, nota: props.modelValue.avaliacao }) }}</small>
+        <button type="button" class="trocar" @click="emit('update:modelValue', null)">{{ t('busca.trocar') }}</button>
       </div>
     </div>
 
     <div v-else class="campo">
       
-      <input v-model="termo" placeholder="Digite o nome do jogo..." @focus="aberto = opcoes.length > 0" @blur="fecharDepois" />
+      <input v-model="termo" :placeholder="t('busca.placeholder')" @focus="aberto = opcoes.length > 0" @blur="fecharDepois" />
       <ul v-if="aberto" class="opcoes">
-        <li v-if="buscando" class="vazio">Buscando...</li>
-        <li v-else-if="!opcoes.length" class="vazio">Nenhum jogo encontrado.</li>
+        <li v-if="buscando" class="vazio">{{ t('busca.buscando') }}</li>
+        <li v-else-if="!opcoes.length" class="vazio">{{ t('busca.nenhum') }}</li>
         <li v-for="j in opcoes" :key="j.id">
           <button type="button" @mousedown.prevent="escolher(j)">
             <span>{{ j.nome }}</span>
-            <small>{{ j.ano }} · {{ j.avaliacao }}% positivas</small>
+            <small>{{ t('busca.positivas', { ano: j.ano, nota: j.avaliacao }) }}</small>
           </button>
         </li>
       </ul>
-      <p class="ajuda">Ex.: Hades, Stardew Valley, Hollow Knight</p>
+      <p class="ajuda">{{ t('busca.exemplo') }}</p>
     </div>
   </div>
 </template>
