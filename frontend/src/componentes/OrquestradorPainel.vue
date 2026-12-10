@@ -3,6 +3,13 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { AGENTES, FERRAMENTAS, TIPOS_PASSO, estado } from '@/servicos/orquestrador'
 import InfoBotao from '@/componentes/InfoBotao.vue'
 
+const props = defineProps({
+  // recolhivel: o corpo (diagrama + passos) pode ser escondido; o status e o "agora" continuam visíveis.
+  recolhivel: { type: Boolean, default: false },
+  abertoInicial: { type: Boolean, default: true },
+})
+const aberto = ref(!props.recolhivel || props.abertoInicial)
+
 const totalAgentes = Object.keys(AGENTES).length
 
 const lista = ref(null)
@@ -71,9 +78,11 @@ watch(
   <section class="painel" :class="{ rodando: estado.rodando }">
     <header>
       <span class="led" :class="statusTexto.toLowerCase()" />
-      
       <strong>ORQUESTRADOR</strong>
-      <span class="status">{{ statusTexto }}</span>
+      <span class="status">{{ statusTexto }}<template v-if="estado.passos.length"> · {{ estado.passos.length }} passos</template></span>
+      <button v-if="recolhivel" type="button" class="alternar" :aria-expanded="aberto" @click="aberto = !aberto">
+        {{ aberto ? 'Ocultar' : 'Ver passo a passo' }}
+      </button>
       <InfoBotao titulo="Como ler o orquestrador">
         <p>O orquestrador mostra <b>como</b> a resposta foi construída, passo a passo.</p>
         <ul>
@@ -84,7 +93,11 @@ watch(
       </InfoBotao>
     </header>
 
-    <div class="corpo">
+    <p v-if="!aberto && agora" class="agora"><span class="spinner" /> {{ agora }}</p>
+    <p v-else-if="!aberto && resumo" class="resumo">{{ resumo }}</p>
+    <p v-else-if="!aberto" class="intro fechado">Mostra quais agentes e funções trabalham em cada pedido.</p>
+
+    <div v-show="aberto" class="corpo">
       <p class="intro">
         Cada pedido passa pelo <b>Atlas</b>, que chama o especialista certo. Acompanhe abaixo quem trabalhou e o que fez.
       </p>
@@ -184,6 +197,9 @@ header {
 .icone-topo { color: var(--destaque); }
 header strong { color: #fff; letter-spacing: 0.12em; font-size: 0.75rem; }
 .status { margin-left: auto; color: var(--texto-fraco); font-size: 0.68rem; letter-spacing: 0.08em; }
+.alternar { background: rgba(102, 192, 244, 0.12); color: var(--destaque); border: 1px solid rgba(102, 192, 244, 0.3); border-radius: 2px; padding: 0.15rem 0.5rem; font-size: 0.7rem; cursor: pointer; }
+.alternar:hover { background: var(--destaque); color: #fff; }
+.intro.fechado { padding: 0.5rem 0.7rem; }
 header :deep(.balao) { left: auto; right: 0; transform: none; }
 
 .led { width: 8px; height: 8px; border-radius: 50%; background: #5b6875; }

@@ -57,7 +57,8 @@ function escolher(j) {
       <CapaJogo :jogo="props.modelValue" />
       <div class="info">
         <strong>{{ props.modelValue.nome }}</strong>
-        <button type="button" class="trocar" @click="emit('update:modelValue', null)">Trocar</button>
+        <small>{{ props.modelValue.ano }} · {{ props.modelValue.avaliacao }}% positivas</small>
+        <button type="button" class="trocar" @click="emit('update:modelValue', null)">Trocar jogo</button>
       </div>
     </div>
 
@@ -91,9 +92,17 @@ function escolher(j) {
 .opcoes small { color: var(--texto-fraco); font-size: 0.72rem; }
 .vazio { padding: 0.5rem 0.6rem; color: var(--texto-fraco); font-size: 0.82rem; }
 .ajuda { margin: 0.35rem 0 0; font-size: 0.72rem; color: var(--texto-fraco); }
-.escolhido { border-radius: 4px; overflow: hidden; border: 1px solid var(--cor); background: rgba(0, 0, 0, 0.3); }
-.info { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.55rem 0.7rem; }
-.info strong { color: #fff; font-weight: 600; }
+.escolhido {
+  display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: stretch;
+  border-radius: 4px; overflow: hidden; border: 1px solid var(--cor); background: rgba(0, 0, 0, 0.3);
+  animation: escolhe 0.3s ease-out;
+}
+.info { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.25rem; padding: 0.5rem 0.7rem; min-width: 0; }
+.info strong { color: #fff; font-weight: 600; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.info small { font-size: 0.72rem; color: var(--texto-fraco); }
+.escolhido :deep(.capa) { width: 100%; height: 100%; min-height: 70px; aspect-ratio: auto; }
+@keyframes escolhe { from { opacity: 0; transform: scale(0.98); } }
+@media (max-width: 400px) { .escolhido { grid-template-columns: 110px minmax(0, 1fr); } }
 .trocar { display: inline-flex; align-items: center; gap: 0.3rem; background: none; border: 1px solid #3d4f63; color: var(--texto-fraco); border-radius: 2px; padding: 0.2rem 0.5rem; font-size: 0.72rem; cursor: pointer; }
 .trocar:hover { border-color: var(--cor); color: var(--cor); }
 </style>
