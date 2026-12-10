@@ -77,7 +77,8 @@ def test_chat_transmite_eventos(monkeypatch, grafo_falso):
     r = client.post("/chat/stream", json={"pergunta": "Quais RPGs?"})
     assert r.status_code == 200
     eventos = [json.loads(linha) for linha in r.text.splitlines() if linha]
-    assert eventos[-1] == {"tipo": "resposta", "texto": "Resposta final do Atlas"}
+    assert eventos[-1]["tipo"] == "resposta"
+    assert eventos[-1]["texto"].startswith("Resposta final do Atlas")
 
 
 def test_sobre_descreve_o_dataset():

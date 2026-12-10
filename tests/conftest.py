@@ -73,12 +73,14 @@ def grafo_falso(rec):
     from steam_agent.orchestrator.grafo import criar_grafo
 
     roteiro = iter([
-        # supervisor decide acionar o Scout
-        AIMessage(content="", tool_calls=[{"name": "acionar_dados", "args": {"tarefa": "Liste 2 RPGs"}, "id": "c1"}]),
+        # supervisor monta o plano: só o Scout, sem análise cruzada
+        AIMessage(content="", tool_calls=[{"name": "definir_plano", "args": {
+            "entendimento": "Quer RPGs", "tarefas": [{"agente": "scout", "tarefa": "Liste 2 RPGs"}],
+            "analise_cruzada": False}, "id": "c1"}]),
         # Scout usa a ferramenta de busca
         AIMessage(content="", tool_calls=[{"name": "buscar_jogos", "args": {"genero": "RPG", "limite": 2}, "id": "c2"}]),
         AIMessage(content="Encontrei 2 RPGs."),
-        # supervisor responde
+        # supervisor consolida
         AIMessage(content="Resposta final do Atlas"),
     ])
     return criar_grafo(LLMFalso(messages=roteiro))

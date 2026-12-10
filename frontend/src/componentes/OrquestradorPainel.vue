@@ -2,6 +2,8 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { AGENTES, FERRAMENTAS, TIPOS_PASSO, estado } from '@/servicos/orquestrador'
 import InfoBotao from '@/componentes/InfoBotao.vue'
+import MetricasCartoes from '@/componentes/MetricasCartoes.vue'
+import PlanoEquipe from '@/componentes/PlanoEquipe.vue'
 
 const props = defineProps({
   // recolhivel: o corpo (diagrama + passos) pode ser escondido; o status e o "agora" continuam visíveis.
@@ -99,11 +101,12 @@ watch(
 
     <div v-show="aberto" class="corpo">
       <p class="intro">
-        Cada pedido passa pelo <b>Atlas</b>, que chama o especialista certo. Acompanhe abaixo quem trabalhou e o que fez.
+        Cada pedido passa pelo <b>Atlas</b>, que monta um plano e divide o trabalho: <b>Scout</b> levanta dados e métricas,
+        <b>Oráculo</b> roda o modelo e <b>Nexus</b> recomenda e analisa os números do Scout. Os especialistas trabalham ao mesmo tempo.
       </p>
 
       <!-- Grafo dos agentes -->
-      <svg class="grafo" viewBox="0 0 300 140">
+      <svg class="grafo" viewBox="0 0 300 172">
         <defs>
           <filter id="brilho"><feGaussianBlur stdDeviation="3" /></filter>
         </defs>
@@ -113,6 +116,11 @@ watch(
           class="aresta" :class="{ ligada: arestaAtiva(n.id), fluxo: estado.agenteAtivo === n.id }"
           :style="{ stroke: arestaAtiva(n.id) ? AGENTES[n.id].cor : undefined }"
         />
+        <!-- Análise cruzada: o Nexus lê as métricas do Scout -->
+        <g v-if="estado.plano?.analise_cruzada" class="cruzada" :class="{ ativa: estado.agenteAtivo === 'agente_recomendacao' && estado.visitados.includes('agente_dados') }">
+          <path d="M 50 146 Q 150 176 250 146" />
+          <text x="150" y="168" text-anchor="middle">métricas do Scout → Nexus</text>
+        </g>
         <g v-for="n in nos" :key="n.id" class="no" :class="classeNo(n.id)">
           <title>{{ AGENTES[n.id].nome }} · {{ AGENTES[n.id].papel }}: {{ AGENTES[n.id].funcao }}</title>
           <rect
@@ -134,6 +142,14 @@ watch(
 
       <p v-if="estado.pergunta" class="pergunta" :title="estado.pergunta">Pedido: {{ estado.pergunta }}</p>
       <p v-if="agora" class="agora"><span class="spinner" /> {{ agora }}</p>
+
+      <PlanoEquipe v-if="estado.plano" class="bloco" :plano="estado.plano" :visitados="estado.visitados"
+                   :ativo="estado.agenteAtivo" :rodando="estado.rodando" />
+
+      <div v-if="estado.metricas.length" class="bloco">
+        <div class="rotulo-bloco">Métricas e dados calculados</div>
+        <MetricasCartoes :grupos="estado.metricas" compacto />
+      </div>
 
       <!-- Linha do tempo dos passos -->
       <ol ref="lista" class="passos">
@@ -268,5 +284,10 @@ footer { display: flex; gap: 1rem; padding: 0.4rem 0.7rem; border-top: 1px solid
 @keyframes pulso { to { opacity: 0.15; } }
 @keyframes gira { to { transform: rotate(360deg); } }
 @keyframes fluxo { to { stroke-dashoffset: -10; } }
+.cruzada path { fill: none; stroke: #ff8f4d; stroke-width: 1.4; stroke-dasharray: 4 4; opacity: 0.55; }
+.cruzada text { fill: #ff8f4d; font-size: 8.5px; opacity: 0.8; }
+.cruzada.ativa path { opacity: 1; animation: fluxo 0.6s linear infinite; }
+.bloco { margin: 0.2rem 0.75rem 0.7rem; }
+.rotulo-bloco { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--destaque); margin-bottom: 0.35rem; font-weight: 600; }
 @keyframes entra { from { opacity: 0; transform: translateX(8px); } }
 </style>

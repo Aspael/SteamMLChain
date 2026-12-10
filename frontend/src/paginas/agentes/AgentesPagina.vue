@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import CabecalhoFerramenta from '@/componentes/CabecalhoFerramenta.vue'
 import ChatPainel from '@/componentes/ChatPainel.vue'
+import MetricasCartoes from '@/componentes/MetricasCartoes.vue'
 import OrquestradorPainel from '@/componentes/OrquestradorPainel.vue'
 import { AGENTES, FERRAMENTAS, estado } from '@/servicos/orquestrador'
 
@@ -9,6 +10,7 @@ const agentes = Object.entries(AGENTES).map(([id, a]) => ({ id, ...a }))
 
 const sugestoes = [
   'Quais RPGs são mais bem avaliados?',
+  'Compare as métricas de RPG e Estratégia',
   'Qual o preço médio dos indies?',
   'Um RPG indie de US$ 15 tende a ser bem avaliado?',
   'Gostei de Hades, o que mais jogar?',
@@ -17,14 +19,15 @@ const sugestoes = [
 // As etapas acompanham a conversa ao vivo.
 const ETAPAS = [
   { texto: 'Faça a pergunta', alvo: 'etapa-chat' },
-  { texto: 'Atlas distribui', alvo: 'etapa-orquestrador' },
-  { texto: 'Especialistas trabalham', alvo: 'etapa-orquestrador' },
+  { texto: 'Atlas planeja', alvo: 'etapa-orquestrador' },
+  { texto: 'Equipe calcula as métricas', alvo: 'etapa-metricas' },
   { texto: 'Resposta pronta', alvo: 'etapa-chat' },
 ]
 const etapaAtual = computed(() => {
   if (estado.rodando) return estado.visitados.some((a) => a !== 'agente_supervisor') ? 2 : 1
   return estado.passos.some((p) => p.tipo === 'resposta') ? 3 : 0
 })
+const totalMetricas = computed(() => estado.metricas.reduce((n, g) => n + g.itens.length, 0))
 const situacao = (id) => {
   if (estado.rodando && estado.agenteAtivo === id) return 'trabalhando'
   if (estado.visitados.includes(id)) return estado.rodando ? 'participou' : 'ajudou'
@@ -36,16 +39,29 @@ const ROTULO = { trabalhando: 'trabalhando agora', participou: 'já participou',
 <template>
   <section>
     <CabecalhoFerramenta titulo="Conversar com os agentes" :etapas="ETAPAS" :atual="etapaAtual" :gerando="estado.rodando">
-      Pergunte em português, do seu jeito. O <b>Atlas</b> entende o que você quer e chama quem sabe responder:
-      o <b :style="{ color: AGENTES.agente_dados.cor }">Scout</b> para dados e estatísticas,
-      o <b :style="{ color: AGENTES.agente_modelo.cor }">Oráculo</b> para previsões e
-      o <b :style="{ color: AGENTES.agente_recomendacao.cor }">Nexus</b> para recomendações.
+      Pergunte em português, do seu jeito. O <b>Atlas</b> monta um plano e divide o trabalho:
+      o <b :style="{ color: AGENTES.agente_dados.cor }">Scout</b> levanta dados e métricas,
+      o <b :style="{ color: AGENTES.agente_modelo.cor }">Oráculo</b> faz previsões e
+      o <b :style="{ color: AGENTES.agente_recomendacao.cor }">Nexus</b> recomenda jogos e analisa os números do Scout.
     </CabecalhoFerramenta>
 
     <div class="layout">
       <ChatPainel id="etapa-chat" class="area-chat" :sugestoes="sugestoes" altura="460px" />
 
       <div class="coluna">
+        <div id="etapa-metricas" class="painel-metricas cartao" :class="{ ativo: estado.rodando && !estado.metricas.length }">
+          <div class="titulo-secao">
+            Métricas e dados
+            <span v-if="totalMetricas" class="contador">{{ totalMetricas }} números calculados</span>
+          </div>
+          <MetricasCartoes v-if="estado.metricas.length" :grupos="estado.metricas" />
+          <p v-else-if="estado.rodando" class="espera carregando"><span class="giro" /> Os agentes estão calculando os números...</p>
+          <p v-else class="espera">
+            Os números que o <b>Scout</b>, o <b>Oráculo</b> e o <b>Nexus</b> calcularem aparecem aqui, direto do dataset e do modelo:
+            avaliação média, % bem avaliados, preços, chance prevista, similaridade...
+          </p>
+        </div>
+
         <OrquestradorPainel id="etapa-orquestrador" class="area-orquestrador" />
 
         <div class="equipe cartao">
@@ -76,6 +92,13 @@ const ROTULO = { trabalhando: 'trabalhando agora', participou: 'já participou',
 .layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
 .area-chat, .area-orquestrador { scroll-margin-top: 130px; }
 .coluna { display: flex; flex-direction: column; gap: 1.2rem; min-width: 0; }
+.painel-metricas { padding: 1.2rem; border-top: 2px solid var(--destaque); scroll-margin-top: 130px; }
+.painel-metricas .titulo-secao { display: flex; justify-content: space-between; align-items: baseline; }
+.contador { font-size: 0.68rem; color: var(--verde); letter-spacing: 0.02em; text-transform: none; }
+.espera { margin: 0; font-size: 0.8rem; color: var(--texto-fraco); line-height: 1.5; }
+.espera.carregando { display: flex; gap: 0.45rem; align-items: center; }
+.espera b { color: var(--texto); }
+.giro { flex: none; width: 12px; height: 12px; border: 2px solid var(--destaque); border-right-color: transparent; border-radius: 50%; animation: girar 0.7s linear infinite; }
 .equipe { padding: 1.2rem; display: flex; flex-direction: column; gap: 0.5rem; }
 .agente { display: flex; gap: 0.7rem; padding: 0.55rem; border-radius: 3px; border-left: 3px solid transparent; transition: background 0.25s, border-color 0.25s, opacity 0.25s; }
 .agente.trabalhando { background: color-mix(in srgb, var(--cor) 12%, transparent); border-left-color: var(--cor); }

@@ -3,7 +3,7 @@
 from langchain_core.tools import tool
 
 from steam_agent.data.previsao import DescricaoJogo, prever
-from steam_agent.orchestrator.eventos import emitir
+from steam_agent.orchestrator.eventos import emitir, emitir_metricas
 from steam_agent.prompts.isolamento import ferramenta_isolada
 from steam_agent.tools import recursos_prontos
 
@@ -39,6 +39,14 @@ def prever_bem_avaliado(
     d = DescricaoJogo(generos, plataformas or ["win"], preco, ano, idade_minima, conquistas, multiplayer)
     resultado = prever(recursos_prontos(), d)
     resultado.pop("passos", None)
+    chance = round(resultado["probabilidade"] * 100)
+    fatores = sorted(resultado.get("fatores", []), key=lambda f: f["valor"])
+    itens = [("Chance de ser bem avaliado", f"{chance}%", "bom" if chance >= 70 else "ruim" if chance < 50 else "neutro")]
+    if fatores and fatores[-1]["valor"] > 0:
+        itens.append(("Mais ajudou", f"{fatores[-1]['nome']} (+{fatores[-1]['valor']:.1f} pp)", "bom"))
+    if fatores and fatores[0]["valor"] < 0:
+        itens.append(("Mais atrapalhou", f"{fatores[0]['nome']} ({fatores[0]['valor']:.1f} pp)", "ruim"))
+    emitir_metricas(AGENTE, f"Previsão: {', '.join(generos) or 'jogo'} · US$ {preco:.2f}", itens)
     return resultado
 
 

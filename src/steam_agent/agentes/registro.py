@@ -4,13 +4,13 @@ AGENTES = {
     "agente_supervisor": {
         "nome": "Atlas",
         "papel": "Supervisor",
-        "funcao": "Recebe sua pergunta, decide qual agente aciona e junta tudo na resposta final.",
-        "ferramentas": ["acionar_dados", "acionar_modelo", "acionar_recomendacao"],
+        "funcao": "Entende a pergunta, monta o plano, distribui as tarefas e junta tudo na resposta final.",
+        "ferramentas": ["definir_plano", "consolidar"],
     },
     "agente_dados": {
         "nome": "Scout",
         "papel": "Analista de dados",
-        "funcao": "Vasculha o dataset da Steam: busca jogos, filtra e calcula estatísticas.",
+        "funcao": "Vasculha o dataset da Steam: busca jogos, filtra e calcula as métricas (avaliação, preço, % bem avaliados).",
         "ferramentas": ["buscar_jogos", "estatisticas"],
     },
     "agente_modelo": {
@@ -21,8 +21,8 @@ AGENTES = {
     },
     "agente_recomendacao": {
         "nome": "Nexus",
-        "papel": "Recomendação",
-        "funcao": "Indica jogos parecidos por gêneros/tags, preço e avaliação.",
-        "ferramentas": ["buscar_similares"],
+        "papel": "Recomendação e métricas",
+        "funcao": "Indica jogos parecidos, analisa as métricas das recomendações e apoia o Scout interpretando os números.",
+        "ferramentas": ["analisar_recomendacoes", "buscar_similares", "metricas_do_mercado"],
     },
 }
