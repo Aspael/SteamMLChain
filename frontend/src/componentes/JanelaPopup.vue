@@ -40,7 +40,7 @@ onBeforeUnmount(() => { if (props.modelValue) travar(false) })
           <header>
             <span v-if="icone" class="icone-titulo"><Icone :nome="icone" :tamanho="18" /></span>
             <div class="textos">
-              <h2>{{ titulo }}</h2>
+              <h2>{{ titulo }} <slot name="info" /></h2>
               <small v-if="subtitulo">{{ subtitulo }}</small>
             </div>
             <button type="button" class="fechar" title="Fechar (Esc)" @click="fechar"><Icone nome="x" :tamanho="18" /></button>
@@ -76,7 +76,7 @@ header {
   color: var(--cor); background: color-mix(in srgb, var(--cor) 14%, transparent); border: 1px solid color-mix(in srgb, var(--cor) 35%, transparent);
 }
 .textos { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-h2 { font-size: 1.1rem; }
+h2 { display: flex; align-items: center; gap: 0.45rem; font-size: 1.1rem; }
 .textos small { color: var(--texto-fraco); font-size: 0.78rem; line-height: 1.35; }
 .fechar {
   display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 4px; cursor: pointer;

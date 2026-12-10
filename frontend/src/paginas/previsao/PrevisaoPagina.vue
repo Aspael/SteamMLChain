@@ -389,7 +389,7 @@ const IDADES = { 0: 'Livre', 10: '10+', 13: '13+', 17: '17+', 18: '18+' }
     </div>
 
     <!-- Pop-up: formulário do jogo -->
-    <JanelaPopup v-model="popupJogo" titulo="Seu jogo" icone="controle" subtitulo="Descreva o jogo que você vai lançar" tamanho="m">
+    <JanelaPopup v-model="popupJogo" titulo="Seu jogo" subtitulo="Descreva o jogo que você vai lançar" tamanho="m">
       <form id="form-jogo" class="formulario" @submit.prevent="prever">
         <fieldset>
           <legend>Sobre o jogo</legend>

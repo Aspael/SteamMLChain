@@ -16,8 +16,8 @@ defineProps({
 <template>
   <header class="cabecalho">
     <nav v-if="trilha" class="trilha"><RouterLink to="/ferramentas">Ferramentas</RouterLink> <span>/</span> {{ titulo }}</nav>
-    <h1>{{ titulo }}</h1>
-    <p class="sub"><slot /></p>
+    <h1 :class="{ sozinho: !$slots.default }">{{ titulo }}</h1>
+    <p v-if="$slots.default" class="sub"><slot /></p>
   </header>
 
   <!-- Fora do <header>: assim o sticky vale para a página toda, não só para o cabeçalho. -->
@@ -39,6 +39,7 @@ defineProps({
 .trilha { display: flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; color: var(--texto-fraco); margin-bottom: 0.5rem; }
 .trilha a { color: var(--destaque); text-decoration: none; }
 .trilha a:hover { text-decoration: underline; }
+h1.sozinho { margin-bottom: 1.1rem; }
 .sub { color: var(--texto-fraco); line-height: 1.5; max-width: 760px; margin: 0.4rem 0 1.1rem; }
 .sub :deep(b) { color: var(--texto); }
 
