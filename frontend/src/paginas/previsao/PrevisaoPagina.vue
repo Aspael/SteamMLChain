@@ -19,7 +19,7 @@ import { analisarPreco, contextoPreco } from '@/servicos/precos'
 import { AGENTES, estado, executarTarefaDemo, reproduzirPassosDaApi } from '@/servicos/orquestrador'
 import { criarProgresso, esperar, rolarSeEscondido } from '@/servicos/progresso'
 
-// Pop-up aberto: 'jogo' (formulário) | 'fatores' | 'preco' | 'insights' | 'cenarios' | 'chat' | null
+// Pop-up aberto: 'jogo' (formulário) | 'fatores' | 'preco' | 'insights' | 'cenarios' | null
 const popup = ref(null)
 const abrir = (nome) => { popup.value = nome }
 const aberto = (nome) => computed({
@@ -31,14 +31,17 @@ const popupFatores = aberto('fatores')
 const popupPreco = aberto('preco')
 const popupInsights = aberto('insights')
 const popupCenarios = aberto('cenarios')
-const popupChat = aberto('chat')
+// O chat é independente dos outros pop-ups: pode ficar minimizado enquanto eles abrem.
+const popupChat = ref(false)
+const janelaChat = ref(null)
+const abrirChat = () => { popupChat.value = true; janelaChat.value?.restaurar() }
 
 // Etapas da página (barra numerada do cabeçalho): cada uma abre o pop-up ou rola até o card.
 const ETAPAS_PAGINA = [
   { texto: 'Descreva o jogo', acao: () => abrir('jogo') },
   { texto: 'Gere a previsão', alvo: 'etapa-resultado' },
   { texto: 'Veja a análise', alvo: 'etapa-resultado' },
-  { texto: 'Pergunte no chat', acao: () => abrir('chat') },
+  { texto: 'Pergunte no chat', acao: () => abrirChat() },
 ]
 
 // Etapas reais da geração (mostradas no painel de resultado enquanto rodam).
@@ -157,6 +160,7 @@ function previsaoDemo(e) {
 async function prever() {
   if (!podeEnviar.value || enviando.value) return
   popup.value = null
+  popupChat.value = false
   resultado.value = null
   cenarios.value = []
   analisePreco.value = null
@@ -284,7 +288,7 @@ const IDADES = { 0: 'Livre', 10: '10+', 13: '13+', 17: '17+', 18: '18+' }
 
     <div class="barra-acoes">
       <BotaoOrquestrador />
-      <button type="button" class="botao-pilula" :disabled="!resultado || gerando" @click="abrir('chat')">
+      <button type="button" class="botao-pilula" :disabled="!resultado || gerando" @click="abrirChat()">
         <Icone nome="chat" :tamanho="16" />
         <span class="nome">Chat</span>
         <small>{{ resultado && !gerando ? 'pergunte sobre o resultado' : 'abre após a previsão' }}</small>
@@ -460,7 +464,7 @@ const IDADES = { 0: 'Livre', 10: '10+', 13: '13+', 17: '17+', 18: '18+' }
 
     <template v-if="resultado">
       <!-- Pop-up: fatores -->
-      <JanelaPopup v-model="popupFatores" titulo="O que mais pesou" icone="grafico" cor="#b77cf2" tamanho="m"
+      <JanelaPopup v-model="popupFatores" titulo="O que mais pesou" cor="#b77cf2" tamanho="m"
                    :subtitulo="`Chance de ${pct}% · ${veredito.texto}`">
         <p class="explica">Pontos percentuais que cada característica soma ou tira, comparado a um jogo típico do dataset.</p>
         <ul class="fatores">
@@ -483,19 +487,19 @@ const IDADES = { 0: 'Livre', 10: '10+', 13: '13+', 17: '17+', 18: '18+' }
       </JanelaPopup>
 
       <!-- Pop-up: preço -->
-      <JanelaPopup v-if="analisePreco" v-model="popupPreco" titulo="Seu preço x mercado" icone="etiqueta" cor="#a4d007" tamanho="m"
+      <JanelaPopup v-if="analisePreco" v-model="popupPreco" titulo="Seu preço x mercado" cor="#a4d007" tamanho="m"
                    subtitulo="Comparado com os lançamentos recentes do seu gênero">
         <AnalisePreco :analise="analisePreco" class="sem-moldura" />
       </JanelaPopup>
 
       <!-- Pop-up: insights -->
-      <JanelaPopup v-model="popupInsights" titulo="Insights do resultado" icone="lampada" cor="#f5a623" tamanho="m"
+      <JanelaPopup v-model="popupInsights" titulo="Insights do resultado" cor="#f5a623" tamanho="m"
                    subtitulo="O resultado explicado em linguagem simples">
         <InsightsLista :itens="insights" />
       </JanelaPopup>
 
       <!-- Pop-up: simulações -->
-      <JanelaPopup v-model="popupCenarios" titulo="E se...? Simulações no modelo" icone="alvo" tamanho="g"
+      <JanelaPopup v-model="popupCenarios" titulo="E se...? Simulações no modelo" tamanho="g"
                    :subtitulo="`Seu jogo hoje: ${pct}% de chance`">
         <p class="explica">Cada linha é o seu jogo com <b>uma</b> mudança, rodado de novo no modelo. <b>Aplicar</b> usa a mudança no seu jogo e gera tudo de novo.</p>
         <ul class="cenarios">
@@ -511,7 +515,7 @@ const IDADES = { 0: 'Livre', 10: '10+', 13: '13+', 17: '17+', 18: '18+' }
       </JanelaPopup>
 
       <!-- Pop-up: chat -->
-      <JanelaPopup v-model="popupChat" titulo="Pergunte sobre o resultado" icone="chat" cor="#a4d007" tamanho="g"
+      <JanelaPopup ref="janelaChat" v-model="popupChat" titulo="Pergunte sobre o resultado" minimizavel cor="#a4d007" tamanho="g"
                    subtitulo="Os agentes recebem o seu jogo, a previsão, os fatores e as simulações junto com a pergunta">
         <ChatPainel
           v-if="!gerando"
