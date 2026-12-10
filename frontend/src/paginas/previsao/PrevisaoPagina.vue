@@ -281,10 +281,7 @@ const IDADES = { 0: 'Livre', 10: '10+', 13: '13+', 17: '17+', 18: '18+' }
 
 <template>
   <section>
-    <CabecalhoFerramenta titulo="Previsão de avaliação" :etapas="ETAPAS_PAGINA" :atual="etapaAtual" :gerando="gerando">
-      Descreva o seu jogo e veja a <b>chance de ele ser bem avaliado</b> na Steam (80% ou mais de avaliações positivas),
-      o que pesou, se o <b>preço</b> está alinhado com o mercado e o que mudar para melhorar.
-    </CabecalhoFerramenta>
+    <CabecalhoFerramenta titulo="Previsão de avaliação" :etapas="ETAPAS_PAGINA" :atual="etapaAtual" :gerando="gerando" />
 
     <div class="barra-acoes">
       <BotaoOrquestrador />
@@ -334,12 +331,18 @@ const IDADES = { 0: 'Livre', 10: '10+', 13: '13+', 17: '17+', 18: '18+' }
 
       <!-- 2. Resultado: a chance fica aqui; cada análise abre no seu pop-up -->
       <div id="etapa-resultado" ref="painelResultado" class="cartao bloco resultado" :class="{ novo: destacar }">
-        <div class="titulo-secao"><span class="num-etapa">2</span> Resultado</div>
+        <div class="titulo-secao"><span class="num-etapa">2</span> Resultado
+          <InfoBotao titulo="Como funciona a previsão">
+            <p>Confira os dados do seu jogo e clique em <b>Prever avaliação</b>.</p>
+            <p>Você recebe a <b>chance de ele ser bem avaliado</b> na Steam (80% ou mais de avaliações positivas), o que mais pesou,
+              se o <b>preço</b> está alinhado com os lançamentos recentes do gênero, insights e simulações do que mudar para melhorar.</p>
+            <p>Cada análise abre num pop-up, e o chat responde perguntas sobre o resultado.</p>
+          </InfoBotao>
+        </div>
 
         <p v-if="aviso" class="aviso">{{ aviso }}</p>
 
         <div v-if="!gerando && !resultado" class="vazio">
-          <p>Confira os dados do seu jogo e clique em <b>Prever avaliação</b>. Você vai receber:</p>
           <ul class="previa">
             <li>Chance de ser bem avaliado</li>
             <li>O que mais pesou</li>
