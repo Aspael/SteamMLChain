@@ -2,11 +2,14 @@
 import { computed, nextTick, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import AnalisePreco from '@/componentes/AnalisePreco.vue'
+import AtalhoPopup from '@/componentes/AtalhoPopup.vue'
+import BotaoOrquestrador from '@/componentes/BotaoOrquestrador.vue'
 import CabecalhoFerramenta from '@/componentes/CabecalhoFerramenta.vue'
 import ChatPainel from '@/componentes/ChatPainel.vue'
+import Icone from '@/componentes/Icone.vue'
 import InfoBotao from '@/componentes/InfoBotao.vue'
 import InsightsLista from '@/componentes/InsightsLista.vue'
-import OrquestradorPainel from '@/componentes/OrquestradorPainel.vue'
+import JanelaPopup from '@/componentes/JanelaPopup.vue'
 import ProgressoGeracao from '@/componentes/ProgressoGeracao.vue'
 import { preverAvaliacao } from '@/servicos/api'
 import { PLATAFORMAS as INFO_PLATAFORMAS } from '@/servicos/catalogo'
@@ -14,14 +17,28 @@ import { GENEROS } from '@/servicos/dadosDemo'
 import { EXPLICA_FATOR, contextoPrevisao, insightsPrevisao, simularCenarios } from '@/servicos/insights'
 import { analisarPreco, contextoPreco } from '@/servicos/precos'
 import { AGENTES, estado, executarTarefaDemo, reproduzirPassosDaApi } from '@/servicos/orquestrador'
-import { criarProgresso, esperar, rolarAte, rolarSeEscondido } from '@/servicos/progresso'
+import { criarProgresso, esperar, rolarSeEscondido } from '@/servicos/progresso'
 
-// Etapas da página (barra numerada do cabeçalho).
+// Pop-up aberto: 'jogo' (formulário) | 'fatores' | 'preco' | 'insights' | 'cenarios' | 'chat' | null
+const popup = ref(null)
+const abrir = (nome) => { popup.value = nome }
+const aberto = (nome) => computed({
+  get: () => popup.value === nome,
+  set: (v) => { popup.value = v ? nome : null },
+})
+const popupJogo = aberto('jogo')
+const popupFatores = aberto('fatores')
+const popupPreco = aberto('preco')
+const popupInsights = aberto('insights')
+const popupCenarios = aberto('cenarios')
+const popupChat = aberto('chat')
+
+// Etapas da página (barra numerada do cabeçalho): cada uma abre o pop-up ou rola até o card.
 const ETAPAS_PAGINA = [
-  { texto: 'Descreva o jogo', alvo: 'etapa-entrada' },
+  { texto: 'Descreva o jogo', acao: () => abrir('jogo') },
   { texto: 'Gere a previsão', alvo: 'etapa-resultado' },
-  { texto: 'Veja a análise', alvo: 'etapa-analise' },
-  { texto: 'Pergunte no chat', alvo: 'etapa-chat' },
+  { texto: 'Veja a análise', alvo: 'etapa-resultado' },
+  { texto: 'Pergunte no chat', acao: () => abrir('chat') },
 ]
 
 // Etapas reais da geração (mostradas no painel de resultado enquanto rodam).
@@ -138,6 +155,8 @@ function previsaoDemo(e) {
 }
 
 async function prever() {
+  if (!podeEnviar.value || enviando.value) return
+  popup.value = null
   resultado.value = null
   cenarios.value = []
   analisePreco.value = null
@@ -240,9 +259,20 @@ const etapaAtual = computed(() => {
   if (gerando.value) return resultado.value ? 2 : 1
   return 3
 })
-const cardsNovos = computed(() => [analisePreco.value, true, cenarios.value.length, true].filter(Boolean).length)
 const enviando = computed(() => estado.rodando || aguardandoApi.value || gerando.value)
 const podeEnviar = computed(() => entrada.generos.length > 0 && entrada.plataformas.length > 0)
+
+// Textos curtos dos cartões que abrem os pop-ups.
+const fatorPrincipal = computed(() => {
+  const f = resultado.value?.fatores?.reduce((a, b) => (Math.abs(b.valor) > Math.abs(a.valor) ? b : a), resultado.value.fatores[0])
+  return f ? `${f.nome} pesou mais (${f.valor >= 0 ? '+' : ''}${f.valor.toFixed(1)})` : ''
+})
+const melhorCenario = computed(() => {
+  const c = [...cenarios.value].sort((a, b) => b.delta - a.delta)[0]
+  return c ? `Melhor: ${c.nome} (${c.delta >= 0 ? '+' : ''}${c.delta.toFixed(1)})` : 'Nenhuma simulação'
+})
+const nomesPlataformas = computed(() => entrada.plataformas.map((id) => INFO_PLATAFORMAS[id]?.nome ?? id).join(', ') || 'nenhuma')
+const IDADES = { 0: 'Livre', 10: '10+', 13: '13+', 17: '17+', 18: '18+' }
 </script>
 
 <template>
@@ -252,15 +282,115 @@ const podeEnviar = computed(() => entrada.generos.length > 0 && entrada.platafor
       o que pesou, se o <b>preço</b> está alinhado com o mercado e o que mudar para melhorar.
     </CabecalhoFerramenta>
 
+    <div class="barra-acoes">
+      <BotaoOrquestrador />
+      <button type="button" class="botao-pilula" :disabled="!resultado || gerando" @click="abrir('chat')">
+        <Icone nome="chat" :tamanho="16" />
+        <span class="nome">Chat</span>
+        <small>{{ resultado && !gerando ? 'pergunte sobre o resultado' : 'abre após a previsão' }}</small>
+      </button>
+    </div>
+
     <p v-if="origem" class="origem">
       Formulário preenchido a partir de <b>{{ origem }}</b>. Ajuste o que quiser e clique em Prever avaliação.
     </p>
 
     <div class="layout">
-      <!-- 1. Entrada -->
-      <form id="etapa-entrada" class="area-entrada formulario cartao" @submit.prevent="prever">
-        <div class="titulo-secao"><span class="num-etapa">1</span> Seu jogo</div>
+      <!-- 1. Resumo do jogo (o formulário fica no pop-up) -->
+      <div id="etapa-entrada" class="cartao bloco jogo">
+        <div class="titulo-secao">
+          <span class="num-etapa">1</span> Seu jogo
+          <button type="button" class="editar" :disabled="enviando" @click="abrir('jogo')">
+            <Icone nome="etiqueta" :tamanho="13" /> Editar
+          </button>
+        </div>
 
+        <button type="button" class="ficha" :disabled="enviando" title="Clique para editar" @click="abrir('jogo')">
+          <strong class="nome-jogo">{{ entrada.nome || 'Jogo sem nome' }}</strong>
+          <div class="tags-jogo">
+            <span v-for="g in entrada.generos" :key="g" class="tag">{{ g }}</span>
+            <span v-if="!entrada.generos.length" class="tag falta-tag">sem gênero</span>
+          </div>
+          <dl>
+            <div><dt>Preço</dt><dd>{{ entrada.preco === 0 ? 'Gratuito' : `US$ ${entrada.preco.toFixed(2)}` }}</dd></div>
+            <div><dt>Ano</dt><dd>{{ entrada.ano }}</dd></div>
+            <div><dt>Plataformas</dt><dd>{{ nomesPlataformas }}</dd></div>
+            <div><dt>Idade</dt><dd>{{ IDADES[entrada.idadeMinima] ?? entrada.idadeMinima }}</dd></div>
+            <div><dt>Conquistas</dt><dd>{{ entrada.conquistas }}</dd></div>
+            <div><dt>Multiplayer</dt><dd>{{ entrada.multiplayer ? 'Sim' : 'Não' }}</dd></div>
+          </dl>
+        </button>
+
+        <p v-if="!podeEnviar" class="falta">Escolha pelo menos um gênero e uma plataforma em <b>Editar</b>.</p>
+        <button type="button" class="btn btn-verde grande" :disabled="enviando || !podeEnviar" @click="prever">
+          <span v-if="enviando" class="spinner" />
+          {{ enviando ? 'Gerando previsão...' : resultado ? 'Prever de novo' : 'Prever avaliação' }}
+        </button>
+      </div>
+
+      <!-- 2. Resultado: a chance fica aqui; cada análise abre no seu pop-up -->
+      <div id="etapa-resultado" ref="painelResultado" class="cartao bloco resultado" :class="{ novo: destacar }">
+        <div class="titulo-secao"><span class="num-etapa">2</span> Resultado</div>
+
+        <p v-if="aviso" class="aviso">{{ aviso }}</p>
+
+        <div v-if="!gerando && !resultado" class="vazio">
+          <p>Confira os dados do seu jogo e clique em <b>Prever avaliação</b>. Você vai receber:</p>
+          <ul class="previa">
+            <li>Chance de ser bem avaliado</li>
+            <li>O que mais pesou</li>
+            <li>Seu preço x mercado</li>
+            <li>Insights</li>
+            <li>Simulações "e se...?"</li>
+            <li>Chat sobre o resultado</li>
+          </ul>
+        </div>
+
+        <ProgressoGeracao v-if="gerando" :etapas="ETAPAS_GERACAO" :progresso="progresso.estado" class="progresso-topo" />
+
+        <div v-if="gerando && !resultado" class="esqueleto">
+          <span class="gerando-rotulo">A chance aparece aqui assim que o modelo responder...</span>
+          <div class="linha-fake alta" /><div class="linha-fake media" /><div class="linha-fake" />
+        </div>
+
+        <template v-if="resultado">
+          <div class="destaque entra" :style="{ borderLeftColor: veredito.cor }">
+            <span class="rotulo">Chance de ser bem avaliado</span>
+            <span class="valor" :style="{ color: veredito.cor }">{{ pct }}%</span>
+            <span class="veredito" :style="{ color: veredito.cor }">{{ veredito.texto }}</span>
+            <div class="medidor"><i :style="{ width: pct + '%', background: veredito.cor }" /></div>
+            <span class="faixa">"Bem avaliado" = {{ resultado.definicao }}</span>
+          </div>
+
+          <div class="subtitulo">Análise do resultado <small>clique para abrir</small></div>
+          <div class="atalhos">
+            <AtalhoPopup icone="grafico" titulo="O que mais pesou" :texto="fatorPrincipal" cor="#b77cf2" @abrir="abrir('fatores')" />
+            <AtalhoPopup
+              icone="etiqueta" titulo="Seu preço x mercado" cor="#a4d007"
+              :texto="analisePreco ? analisePreco.veredito.titulo : 'Análise indisponível'"
+              :carregando="carregandoPreco" :desativado="!analisePreco" @abrir="abrir('preco')"
+            />
+            <AtalhoPopup
+              icone="lampada" titulo="Insights" cor="#f5a623"
+              :texto="`${insights.length} pontos sobre o resultado`" :carregando="gerando" @abrir="abrir('insights')"
+            />
+            <AtalhoPopup
+              icone="alvo" titulo='E se...?' cor="#66c0f4" :texto="melhorCenario"
+              :carregando="carregandoCenarios" :desativado="!cenarios.length" @abrir="abrir('cenarios')"
+            />
+          </div>
+
+          <p class="modelo-info">
+            Modelo: {{ resultado.modelo?.nome }}
+            <template v-if="roc"> · ROC AUC {{ roc.toFixed(3) }} na validação</template>
+          </p>
+        </template>
+      </div>
+    </div>
+
+    <!-- Pop-up: formulário do jogo -->
+    <JanelaPopup v-model="popupJogo" titulo="Seu jogo" icone="controle" subtitulo="Descreva o jogo que você vai lançar" tamanho="m">
+      <form id="form-jogo" class="formulario" @submit.prevent="prever">
         <fieldset>
           <legend>Sobre o jogo</legend>
           <label>Nome (opcional)
@@ -320,139 +450,79 @@ const podeEnviar = computed(() => entrada.generos.length > 0 && entrada.platafor
             <input v-model="entrada.multiplayer" type="checkbox" /> Possui multiplayer
           </label>
         </fieldset>
-
         <p v-if="!podeEnviar" class="falta">Escolha pelo menos um gênero e uma plataforma.</p>
-        <button class="btn btn-verde grande" :disabled="enviando || !podeEnviar">
-          <span v-if="enviando" class="spinner" />
-          {{ enviando ? 'Gerando previsão...' : resultado ? 'Prever de novo' : 'Prever avaliação' }}
-        </button>
       </form>
+      <template #rodape>
+        <button type="button" class="btn btn-escuro" @click="popup = null">Salvar e fechar</button>
+        <button type="submit" form="form-jogo" class="btn btn-verde" :disabled="enviando || !podeEnviar">Prever avaliação</button>
+      </template>
+    </JanelaPopup>
 
-      <!-- 2. Resultado -->
-      <div id="etapa-resultado" ref="painelResultado" class="area-resultado resultado cartao" :class="{ novo: destacar }">
-        <div class="titulo-secao"><span class="num-etapa">2</span> Resultado</div>
-
-        <p v-if="aviso" class="aviso">{{ aviso }}</p>
-
-        <div v-if="!gerando && !resultado" class="vazio">
-          <p>Preencha o formulário e clique em <b>Prever avaliação</b>. Você vai receber:</p>
-          <ul class="previa">
-            <li>Chance de ser bem avaliado</li>
-            <li>O que mais pesou</li>
-            <li>Seu preço x mercado</li>
-            <li>Insights</li>
-            <li>Simulações "e se...?"</li>
-            <li>Chat sobre o resultado</li>
-          </ul>
-        </div>
-
-        <ProgressoGeracao v-if="gerando" :etapas="ETAPAS_GERACAO" :progresso="progresso.estado" class="progresso-topo" />
-
-        <div v-if="gerando && !resultado" class="esqueleto">
-          <span class="gerando-rotulo">A chance aparece aqui assim que o modelo responder...</span>
-          <div class="linha-fake alta" /><div class="linha-fake media" /><div class="linha-fake" /><div class="linha-fake curta" />
-        </div>
-
-        <template v-if="resultado">
-          <div class="destaque entra" :style="{ borderLeftColor: veredito.cor }">
-            <span class="rotulo">Chance de ser bem avaliado</span>
-            <span class="valor" :style="{ color: veredito.cor }">{{ pct }}%</span>
-            <span class="veredito" :style="{ color: veredito.cor }">{{ veredito.texto }}</span>
-            <div class="medidor"><i :style="{ width: pct + '%', background: veredito.cor }" /></div>
-            <span class="faixa">"Bem avaliado" = {{ resultado.definicao }}</span>
-          </div>
-
-          <div class="entra" style="--i: 1">
-            <div class="subtitulo">O que mais pesou</div>
-            <p class="explica">Pontos percentuais que cada característica soma ou tira, comparado a um jogo típico do dataset.</p>
-            <ul class="fatores">
-              <li v-for="f in resultado.fatores" :key="f.nome" :title="`${EXPLICA_FATOR[f.nome] ?? f.nome}: ${f.valor >= 0 ? 'soma' : 'tira'} ${Math.abs(f.valor).toFixed(1)} pontos percentuais`">
-                <span class="nome">{{ f.nome }}</span>
-                <div class="trilho">
-                  <i :class="f.valor >= 0 ? 'pos' : 'neg'" :style="{ width: (Math.abs(f.valor) / maiorFator()) * 50 + '%' }" />
-                </div>
-                <span class="num" :class="f.valor >= 0 ? 'pos' : 'neg'">{{ f.valor >= 0 ? '+' : '' }}{{ f.valor.toFixed(1) }}</span>
-              </li>
-            </ul>
-
-            <p class="modelo-info">
-              Modelo: {{ resultado.modelo?.nome }}
-              <template v-if="roc"> · ROC AUC {{ roc.toFixed(3) }} na validação</template>
-              <InfoBotao titulo="Sobre as previsões" lado="cima">
-                <p>A chance é uma <b>estimativa estatística</b>: o modelo olha jogos já lançados com perfil parecido com o seu.</p>
-                <p>Ela não é uma garantia. Qualidade, marketing e o momento do lançamento também pesam e não estão nos dados.</p>
-              </InfoBotao>
-            </p>
-          </div>
-
-          <div v-if="!gerando" class="aviso-pronto">
-            <strong>✓ Análise pronta: {{ cardsNovos }} cards gerados abaixo</strong>
-            <button type="button" class="btn" @click="rolarAte('etapa-analise')">Ver análise ↓</button>
-          </div>
-        </template>
-      </div>
-
-      <OrquestradorPainel class="area-orquestrador" recolhivel :aberto-inicial="false" />
-    </div>
-
-    <!-- 3. Análise e 4. Chat: aparecem assim que a chance fica pronta, com esqueletos no lugar do que ainda está sendo gerado -->
     <template v-if="resultado">
-      <h2 id="etapa-analise" class="secao">
-        <span class="num-etapa">3</span> Análise do resultado
-        <small v-if="gerando">gerando...</small>
-      </h2>
+      <!-- Pop-up: fatores -->
+      <JanelaPopup v-model="popupFatores" titulo="O que mais pesou" icone="grafico" cor="#b77cf2" tamanho="m"
+                   :subtitulo="`Chance de ${pct}% · ${veredito.texto}`">
+        <p class="explica">Pontos percentuais que cada característica soma ou tira, comparado a um jogo típico do dataset.</p>
+        <ul class="fatores">
+          <li v-for="f in resultado.fatores" :key="f.nome" :title="`${EXPLICA_FATOR[f.nome] ?? f.nome}: ${f.valor >= 0 ? 'soma' : 'tira'} ${Math.abs(f.valor).toFixed(1)} pontos percentuais`">
+            <span class="nome">{{ f.nome }}</span>
+            <div class="trilho">
+              <i :class="f.valor >= 0 ? 'pos' : 'neg'" :style="{ width: (Math.abs(f.valor) / maiorFator()) * 50 + '%' }" />
+            </div>
+            <span class="num" :class="f.valor >= 0 ? 'pos' : 'neg'">{{ f.valor >= 0 ? '+' : '' }}{{ f.valor.toFixed(1) }}</span>
+          </li>
+        </ul>
+        <p class="modelo-info">
+          Modelo: {{ resultado.modelo?.nome }}
+          <template v-if="roc"> · ROC AUC {{ roc.toFixed(3) }} na validação</template>
+          <InfoBotao titulo="Sobre as previsões" lado="cima">
+            <p>A chance é uma <b>estimativa estatística</b>: o modelo olha jogos já lançados com perfil parecido com o seu.</p>
+            <p>Ela não é uma garantia. Qualidade, marketing e o momento do lançamento também pesam e não estão nos dados.</p>
+          </InfoBotao>
+        </p>
+      </JanelaPopup>
 
-      <div class="grade-analise">
-        <div v-if="carregandoPreco" class="cartao esqueleto">
-          <span class="gerando-rotulo">Comparando seu preço com o mercado...</span>
-          <div class="linha-fake media" /><div class="linha-fake alta" /><div class="linha-fake" />
-        </div>
-        <AnalisePreco v-else-if="analisePreco" :analise="analisePreco" class="entra" :class="{ novo: destacar }" />
+      <!-- Pop-up: preço -->
+      <JanelaPopup v-if="analisePreco" v-model="popupPreco" titulo="Seu preço x mercado" icone="etiqueta" cor="#a4d007" tamanho="m"
+                   subtitulo="Comparado com os lançamentos recentes do seu gênero">
+        <AnalisePreco :analise="analisePreco" class="sem-moldura" />
+      </JanelaPopup>
 
-        <div v-if="gerando" class="cartao esqueleto">
-          <span class="gerando-rotulo">{{ carregandoCenarios ? 'Aguardando as simulações para gerar os insights...' : 'Montando os insights...' }}</span>
-          <div class="linha-fake alta" /><div class="linha-fake alta" /><div class="linha-fake media" />
-        </div>
-        <div v-else class="cartao bloco entra" :class="{ novo: destacar }" style="--i: 1">
-          <div class="titulo-secao">Insights do resultado</div>
-          <InsightsLista :itens="insights" />
-        </div>
+      <!-- Pop-up: insights -->
+      <JanelaPopup v-model="popupInsights" titulo="Insights do resultado" icone="lampada" cor="#f5a623" tamanho="m"
+                   subtitulo="O resultado explicado em linguagem simples">
+        <InsightsLista :itens="insights" />
+      </JanelaPopup>
 
-        <div v-if="carregandoCenarios" class="cartao esqueleto largo">
-          <span class="gerando-rotulo">Rodando o modelo com variações do seu jogo...</span>
-          <div class="linha-fake" /><div class="linha-fake" /><div class="linha-fake" /><div class="linha-fake media" />
-        </div>
-        <div v-else-if="cenarios.length" class="cartao bloco largo entra" :class="{ novo: destacar }" style="--i: 2">
-          <div class="titulo-secao">E se...? Simulações no modelo</div>
-          <p class="explica">Cada linha é o seu jogo com <b>uma</b> mudança, rodado de novo no modelo. <b>Aplicar</b> usa a mudança no formulário e gera tudo de novo.</p>
-          <ul class="cenarios">
-            <li v-for="c in cenarios" :key="c.nome">
-              <span class="nome">{{ c.nome }}</span>
-              <div class="trilho">
-                <i :class="c.delta >= 0 ? 'pos' : 'neg'" :style="{ width: (Math.abs(c.delta) / maiorDelta()) * 50 + '%' }" />
-              </div>
-              <span class="num" :class="c.delta >= 0 ? 'pos' : 'neg'">{{ Math.round(c.probabilidade * 100) }}% <small>({{ c.delta >= 0 ? '+' : '' }}{{ c.delta.toFixed(1) }})</small></span>
-              <button type="button" class="aplicar" :disabled="enviando" @click="aplicarCenario(c)">Aplicar</button>
-            </li>
-          </ul>
-        </div>
-      </div>
+      <!-- Pop-up: simulações -->
+      <JanelaPopup v-model="popupCenarios" titulo="E se...? Simulações no modelo" icone="alvo" tamanho="g"
+                   :subtitulo="`Seu jogo hoje: ${pct}% de chance`">
+        <p class="explica">Cada linha é o seu jogo com <b>uma</b> mudança, rodado de novo no modelo. <b>Aplicar</b> usa a mudança no seu jogo e gera tudo de novo.</p>
+        <ul class="cenarios">
+          <li v-for="c in cenarios" :key="c.nome">
+            <span class="nome">{{ c.nome }}</span>
+            <div class="trilho">
+              <i :class="c.delta >= 0 ? 'pos' : 'neg'" :style="{ width: (Math.abs(c.delta) / maiorDelta()) * 50 + '%' }" />
+            </div>
+            <span class="num" :class="c.delta >= 0 ? 'pos' : 'neg'">{{ Math.round(c.probabilidade * 100) }}% <small>({{ c.delta >= 0 ? '+' : '' }}{{ c.delta.toFixed(1) }})</small></span>
+            <button type="button" class="aplicar" :disabled="enviando" @click="aplicarCenario(c)">Aplicar</button>
+          </li>
+        </ul>
+      </JanelaPopup>
 
-      <h2 id="etapa-chat" class="secao"><span class="num-etapa">4</span> Pergunte sobre o resultado</h2>
-      <ChatPainel
-        v-if="!gerando"
-        titulo="Chat com os agentes"
-        descricao="Os agentes recebem o seu jogo, a previsão, os fatores e as simulações junto com a pergunta."
-        :boas-vindas="`Previsão pronta: ${pct}% de chance. Quer entender o porquê ou saber o que mudar? Pergunte!`"
-        :sugestoes="sugestoesChat"
-        :contexto="contexto"
-        altura="320px"
-        class="entra" :class="{ novo: destacar }" style="--i: 3"
-      />
-      <div v-else class="cartao esqueleto">
-        <span class="gerando-rotulo">O chat abre quando a análise terminar...</span>
-        <div class="linha-fake alta" /><div class="linha-fake media" />
-      </div>
+      <!-- Pop-up: chat -->
+      <JanelaPopup v-model="popupChat" titulo="Pergunte sobre o resultado" icone="chat" cor="#a4d007" tamanho="g"
+                   subtitulo="Os agentes recebem o seu jogo, a previsão, os fatores e as simulações junto com a pergunta">
+        <ChatPainel
+          v-if="!gerando"
+          titulo="Chat com os agentes"
+          :boas-vindas="`Previsão pronta: ${pct}% de chance. Quer entender o porquê ou saber o que mudar? Pergunte!`"
+          :sugestoes="sugestoesChat"
+          :contexto="contexto"
+          altura="360px"
+          class="sem-moldura"
+        />
+      </JanelaPopup>
     </template>
   </section>
 </template>
@@ -465,21 +535,34 @@ const podeEnviar = computed(() => entrada.generos.length > 0 && entrada.platafor
 .aviso { background: rgba(245, 166, 35, 0.1); border-left-color: var(--laranja); margin-bottom: 0.9rem; }
 .origem b { color: #fff; }
 
-/* Desktop: entrada | resultado, orquestrador embaixo da entrada. Celular: entrada, resultado, orquestrador. */
-.layout {
-  display: grid; gap: 1.5rem; align-items: start;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
-  grid-template-areas: 'entrada resultado' 'orquestrador resultado';
-}
-.area-entrada { grid-area: entrada; }
-.area-resultado { grid-area: resultado; scroll-margin-top: 130px; }
-.area-orquestrador { grid-area: orquestrador; }
-.grade-analise { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
-.grade-analise .largo { grid-column: 1 / -1; }
+.layout { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 1.5rem; align-items: start; }
+.bloco { padding: 1.2rem; scroll-margin-top: 130px; }
 
-/* Formulário em grupos */
-.formulario { padding: 1.2rem; display: flex; flex-direction: column; gap: 1rem; scroll-margin-top: 130px; }
+/* Resumo do jogo */
+.jogo { display: flex; flex-direction: column; gap: 0.9rem; }
+.jogo .titulo-secao { margin-bottom: 0; }
+.editar {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.6rem; cursor: pointer;
+  border-radius: 2px; border: 1px solid rgba(102, 192, 244, 0.35); background: rgba(102, 192, 244, 0.1); color: var(--destaque);
+  font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.editar:hover:not(:disabled) { background: var(--destaque); color: #fff; }
+.ficha {
+  display: flex; flex-direction: column; gap: 0.7rem; width: 100%; padding: 1rem; text-align: left; cursor: pointer; color: var(--texto);
+  background: rgba(0, 0, 0, 0.28); border: 1px dashed #3d4f63; border-radius: 4px; transition: border-color 0.15s, background 0.15s;
+}
+.ficha:hover:not(:disabled) { border-color: var(--destaque); background: rgba(102, 192, 244, 0.06); }
+.ficha:disabled { cursor: default; }
+.nome-jogo { color: #fff; font-size: 1.15rem; font-weight: 600; }
+.tags-jogo { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.falta-tag { background: rgba(245, 166, 35, 0.15); color: var(--laranja); }
+dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin: 0; }
+dl div { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+dt { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--texto-fraco); }
+dd { margin: 0; font-size: 0.86rem; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Formulário (no pop-up) */
+.formulario { display: flex; flex-direction: column; gap: 1rem; }
 fieldset { border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.8rem; min-width: 0; }
 fieldset + fieldset { padding-top: 1rem; border-top: 1px solid rgba(42, 63, 85, 0.6); }
 legend { padding: 0; margin-bottom: 0.7rem; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--destaque); }
@@ -493,17 +576,18 @@ label, .campo { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0
 .check { flex-direction: row; align-items: center; gap: 0.5rem; color: var(--texto); }
 .slider { padding: 0; accent-color: var(--destaque); box-shadow: none; border: none; background: none; }
 .falta { margin: 0; font-size: 0.78rem; color: var(--laranja); }
+.falta b { color: #fff; }
 .grande { display: flex; justify-content: center; align-items: center; gap: 0.5rem; padding: 0.8rem; font-size: 1rem; letter-spacing: 0.04em; }
 .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: gira 0.7s linear infinite; }
 
 /* Resultado */
-.resultado { padding: 1.2rem; }
 .vazio { color: var(--texto-fraco); font-size: 0.88rem; }
 .vazio > p { margin: 0 0 0.7rem; }
 .vazio b { color: var(--texto); }
 .progresso-topo { margin-bottom: 1.1rem; }
 .resultado .esqueleto { padding: 0.4rem 0 0; }
-.subtitulo { margin: 0 0 0.6rem; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--texto-fraco); }
+.subtitulo { display: flex; align-items: baseline; gap: 0.5rem; margin: 0 0 0.6rem; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--texto-fraco); }
+.subtitulo small { font-size: 0.66rem; text-transform: none; letter-spacing: 0; opacity: 0.8; }
 
 .destaque {
   display: flex; flex-direction: column; align-items: center; gap: 0.3rem;
@@ -516,41 +600,43 @@ label, .campo { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0
 .medidor i { display: block; height: 100%; animation: enche 0.8s ease-out both; transform-origin: left; }
 .faixa { font-size: 0.75rem; color: var(--texto-fraco); }
 
-.explica { margin: -0.2rem 0 0.8rem; font-size: 0.75rem; color: var(--texto-fraco); }
+.explica { margin: 0 0 0.9rem; font-size: 0.8rem; color: var(--texto-fraco); line-height: 1.45; }
 .explica b { color: var(--texto); }
-.fatores { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.55rem; }
-.fatores li { display: grid; grid-template-columns: 140px 1fr 48px; align-items: center; gap: 0.6rem; font-size: 0.82rem; }
+.fatores { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.fatores li { display: grid; grid-template-columns: 150px 1fr 48px; align-items: center; gap: 0.6rem; font-size: 0.84rem; }
 .trilho { position: relative; height: 8px; background: #0e141b; border-radius: 4px; }
 .trilho::before { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: #3d4f63; }
-.trilho i { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
-.trilho i.pos { left: 50%; background: var(--verde); }
-.trilho i.neg { right: 50%; background: var(--vermelho); }
+.trilho i { position: absolute; top: 0; bottom: 0; border-radius: 4px; animation: enche 0.6s ease-out both; }
+.trilho i.pos { left: 50%; background: var(--verde); transform-origin: left; }
+.trilho i.neg { right: 50%; background: var(--vermelho); transform-origin: right; }
 .num { text-align: right; font-family: Consolas, monospace; }
 .num.pos { color: var(--verde); }
 .num.neg { color: var(--vermelho); }
 .modelo-info { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; margin: 1rem 0 0; font-size: 0.72rem; color: #5b6875; }
 
-/* Análise */
-.bloco { padding: 1.2rem; }
 .cenarios { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
-.cenarios li { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 82px auto; align-items: center; gap: 0.55rem; font-size: 0.8rem; }
-.cenarios .num small { font-size: 0.68rem; opacity: 0.8; }
-.aplicar { background: rgba(103, 193, 245, 0.1); color: var(--destaque); border: 1px solid rgba(103, 193, 245, 0.25); border-radius: 2px; padding: 0.2rem 0.5rem; font-size: 0.72rem; cursor: pointer; }
+.cenarios li { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 90px auto; align-items: center; gap: 0.6rem; font-size: 0.84rem; padding: 0.35rem 0.5rem; border-radius: 3px; }
+.cenarios li:hover { background: rgba(102, 192, 244, 0.05); }
+.cenarios .num small { font-size: 0.7rem; opacity: 0.8; }
+.aplicar { background: rgba(103, 193, 245, 0.1); color: var(--destaque); border: 1px solid rgba(103, 193, 245, 0.25); border-radius: 2px; padding: 0.25rem 0.6rem; font-size: 0.74rem; cursor: pointer; }
 .aplicar:hover:not(:disabled) { background: var(--destaque); color: #fff; }
 .aplicar:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Componentes que já são cartões ficam sem moldura dentro do pop-up */
+.cartao.sem-moldura { background: none; border: none; box-shadow: none; padding: 0; }
 
 @keyframes gira { to { transform: rotate(360deg); } }
 @keyframes enche { from { transform: scaleX(0); } }
 
 @media (max-width: 860px) {
-  .layout { grid-template-columns: 1fr; grid-template-rows: none; grid-template-areas: 'entrada' 'resultado' 'orquestrador'; }
-  .grade-analise { grid-template-columns: 1fr; }
+  .layout { grid-template-columns: 1fr; }
 }
 @media (max-width: 480px) {
   .linha { grid-template-columns: 1fr; }
   .previa { grid-template-columns: 1fr; }
+  dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fatores li { grid-template-columns: 110px 1fr 44px; }
-  .cenarios li { grid-template-columns: 1fr 70px auto; }
+  .cenarios li { grid-template-columns: 1fr 76px auto; }
   .cenarios .trilho { display: none; }
 }
 </style>

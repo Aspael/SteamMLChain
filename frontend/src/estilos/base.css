@@ -160,3 +160,22 @@ input:focus, select:focus, textarea:focus { border-color: var(--destaque); }
 @keyframes entrar { from { opacity: 0; transform: translateY(10px); } }
 @keyframes varrer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @keyframes girar { to { transform: rotate(360deg); } }
+
+/* ---------- Pop-ups das ferramentas ---------- */
+
+/* Barra de ações no topo de cada ferramenta (Orquestrador, Chat...) */
+.barra-acoes { display: flex; align-items: center; justify-content: flex-end; gap: 0.6rem; flex-wrap: wrap; margin: -0.4rem 0 1.2rem; }
+.botao-pilula {
+  display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.9rem; cursor: pointer;
+  border-radius: 999px; border: 1px solid #3d4f63; background: rgba(0, 0, 0, 0.3); color: var(--texto);
+  font-size: 0.82rem; transition: all 0.15s;
+}
+.botao-pilula .nome { font-weight: 600; color: #fff; }
+.botao-pilula small { color: var(--texto-fraco); font-size: 0.72rem; }
+.botao-pilula:hover:not(:disabled) { border-color: var(--destaque); background: rgba(102, 192, 244, 0.1); }
+.botao-pilula:disabled { opacity: 0.45; cursor: not-allowed; }
+.botao-pilula .icone { color: var(--destaque); }
+
+/* Grade de atalhos (cartões que abrem pop-ups) */
+.atalhos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+@media (max-width: 520px) { .atalhos { grid-template-columns: 1fr; } }
