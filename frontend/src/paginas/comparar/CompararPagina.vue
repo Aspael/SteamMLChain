@@ -257,16 +257,6 @@ const vencedor = computed(() => {
         </div>
         <p v-if="aviso" class="aviso">{{ aviso }}</p>
 
-        <div v-if="!gerando && !comparado" class="vazio">
-          <ul class="previa">
-            <li>Placar de vitórias por métrica</li>
-            <li>Tabela lado a lado</li>
-            <li>Previsão do modelo para cada um</li>
-            <li>Gêneros em comum</li>
-            <li>Insights da comparação</li>
-            <li>Chat sobre os dois jogos</li>
-          </ul>
-        </div>
 
         <ProgressoGeracao v-if="gerando" :etapas="ETAPAS_GERACAO" :progresso="progresso.estado" class="progresso-topo" />
 
@@ -420,9 +410,6 @@ const vencedor = computed(() => {
 .rapido small { padding: 0 0.45rem 0.4rem; font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Resultado */
-.vazio { color: var(--texto-fraco); font-size: 0.88rem; }
-.vazio > p { margin: 0 0 0.7rem; }
-.vazio b { color: var(--texto); }
 .progresso-topo { margin-bottom: 1.1rem; }
 .resultado .esqueleto { padding: 0.4rem 0 0; }
 .subtitulo { display: flex; align-items: baseline; gap: 0.5rem; margin: 0 0 0.6rem; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--texto-fraco); }

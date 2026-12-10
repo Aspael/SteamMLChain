@@ -342,16 +342,6 @@ const IDADES = { 0: 'Livre', 10: '10+', 13: '13+', 17: '17+', 18: '18+' }
 
         <p v-if="aviso" class="aviso">{{ aviso }}</p>
 
-        <div v-if="!gerando && !resultado" class="vazio">
-          <ul class="previa">
-            <li>Chance de ser bem avaliado</li>
-            <li>O que mais pesou</li>
-            <li>Seu preço x mercado</li>
-            <li>Insights</li>
-            <li>Simulações "e se...?"</li>
-            <li>Chat sobre o resultado</li>
-          </ul>
-        </div>
 
         <ProgressoGeracao v-if="gerando" :etapas="ETAPAS_GERACAO" :progresso="progresso.estado" class="progresso-topo" />
 
@@ -588,9 +578,6 @@ label, .campo { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0
 .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: gira 0.7s linear infinite; }
 
 /* Resultado */
-.vazio { color: var(--texto-fraco); font-size: 0.88rem; }
-.vazio > p { margin: 0 0 0.7rem; }
-.vazio b { color: var(--texto); }
 .progresso-topo { margin-bottom: 1.1rem; }
 .resultado .esqueleto { padding: 0.4rem 0 0; }
 .subtitulo { display: flex; align-items: baseline; gap: 0.5rem; margin: 0 0 0.6rem; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--texto-fraco); }
@@ -640,7 +627,6 @@ label, .campo { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0
 }
 @media (max-width: 480px) {
   .linha { grid-template-columns: 1fr; }
-  .previa { grid-template-columns: 1fr; }
   dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fatores li { grid-template-columns: 110px 1fr 44px; }
   .cenarios li { grid-template-columns: 1fr 76px auto; }
