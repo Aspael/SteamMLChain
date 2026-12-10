@@ -8,6 +8,7 @@ import CapaJogo from '@/componentes/CapaJogo.vue'
 import ChatPainel from '@/componentes/ChatPainel.vue'
 import GeneroTag from '@/componentes/GeneroTag.vue'
 import Icone from '@/componentes/Icone.vue'
+import InfoBotao from '@/componentes/InfoBotao.vue'
 import InsightsLista from '@/componentes/InsightsLista.vue'
 import JanelaPopup from '@/componentes/JanelaPopup.vue'
 import ProgressoGeracao from '@/componentes/ProgressoGeracao.vue'
@@ -191,10 +192,7 @@ const vencedor = computed(() => {
 
 <template>
   <section>
-    <CabecalhoFerramenta titulo="Comparar dois jogos" :etapas="ETAPAS_PAGINA" :atual="etapaAtual" :gerando="gerando">
-      Escolha dois jogos e veja, lado a lado, <b>avaliação real</b>, <b>preço</b>, <b>ano</b>, <b>plataformas</b> e <b>gêneros</b>,
-      além da <b>previsão do modelo</b> para o perfil de cada um.
-    </CabecalhoFerramenta>
+    <CabecalhoFerramenta titulo="Comparar dois jogos" :etapas="ETAPAS_PAGINA" :atual="etapaAtual" :gerando="gerando" />
 
     <div class="barra-acoes">
       <BotaoOrquestrador />
@@ -249,11 +247,17 @@ const vencedor = computed(() => {
 
       <!-- 2. Resultado: placar aqui; tabela, insights e chat em pop-ups -->
       <div id="etapa-resultado" ref="painelResultado" class="cartao bloco resultado" :class="{ novo: destacar }">
-        <div class="titulo-secao"><span class="num-etapa">2</span> Resultado</div>
+        <div class="titulo-secao"><span class="num-etapa">2</span> Resultado
+          <InfoBotao titulo="Como funciona a comparação">
+            <p>Escolha os dois jogos e clique em <b>Comparar</b>.</p>
+            <p>Você recebe o <b>placar de vitórias</b> por métrica, a <b>tabela lado a lado</b> (avaliação real, preço, ano, plataformas e gêneros em comum),
+              a <b>previsão do modelo</b> para cada um e insights da comparação.</p>
+            <p>Cada detalhe abre num pop-up, e o chat responde perguntas sobre os dois jogos.</p>
+          </InfoBotao>
+        </div>
         <p v-if="aviso" class="aviso">{{ aviso }}</p>
 
         <div v-if="!gerando && !comparado" class="vazio">
-          <p>Escolha os dois jogos e clique em <b>Comparar</b>. Você vai receber:</p>
           <ul class="previa">
             <li>Placar de vitórias por métrica</li>
             <li>Tabela lado a lado</li>
