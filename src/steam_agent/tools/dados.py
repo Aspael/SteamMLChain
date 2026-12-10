@@ -4,12 +4,14 @@ from langchain_core.tools import tool
 
 from steam_agent.data import catalogo
 from steam_agent.orchestrator.eventos import emitir
+from steam_agent.prompts.isolamento import ferramenta_isolada
 from steam_agent.tools import recursos_prontos
 
 AGENTE = "agente_dados"
 
 
 @tool
+@ferramenta_isolada  # saída limpa, checada (injeção indireta) e marcada como dado
 def buscar_jogos(termo: str = "", genero: str = "", ordem: str = "avaliacao", limite: int = 5) -> dict:
     """Busca jogos no dataset da Steam.
 
@@ -27,6 +29,7 @@ def buscar_jogos(termo: str = "", genero: str = "", ordem: str = "avaliacao", li
 
 
 @tool
+@ferramenta_isolada  # saída limpa, checada (injeção indireta) e marcada como dado
 def estatisticas(genero: str = "", termo: str = "") -> dict:
     """Resumo estatístico de um grupo de jogos: quantidade, preço médio (só pagos),
     avaliação média (% de avaliações positivas) e quantos são gratuitos.

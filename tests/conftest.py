@@ -2,7 +2,10 @@
 
 import os
 
+import tempfile
+
 os.environ["CARREGAR_AO_INICIAR"] = "0"  # antes de importar a API
+os.environ["SEGURANCA_DB"] = os.path.join(tempfile.mkdtemp(prefix="steam_seg_"), "seguranca.sqlite")
 
 import numpy as np
 import pandas as pd
@@ -79,3 +82,13 @@ def grafo_falso(rec):
         AIMessage(content="Resposta final do Atlas"),
     ])
     return criar_grafo(LLMFalso(messages=roteiro))
+
+
+@pytest.fixture(autouse=True)
+def _zerar_limites():
+    """Cada teste começa com os contadores de limite por IP zerados."""
+    from steam_agent.api import limite
+
+    limite.zerar_tudo()
+    yield
+    limite.zerar_tudo()

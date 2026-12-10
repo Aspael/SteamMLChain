@@ -1,6 +1,6 @@
 // Estado do orquestrador compartilhado entre as páginas e o painel "Orquestrador".
 //
-// Contrato esperado da API (POST /chat/stream, body { pergunta }):
+// Contrato esperado da API (POST /chat/stream, body { pergunta, contexto? }):
 // a resposta é um stream de linhas JSON (NDJSON ou SSE "data: {...}"), uma por evento:
 //   { "tipo": "agente_inicio", "agente": "agente_supervisor", "detalhe": "..." }
 //   { "tipo": "roteamento",    "agente": "agente_supervisor", "destino": "agente_dados", "detalhe": "..." }
@@ -140,12 +140,12 @@ export function registrar(evento) {
 }
 
 // ---------- API real ----------
-async function executarNaApi(pergunta) {
-  if (pergunta.length > 2000) pergunta = pergunta.slice(0, 2000)
+// A pergunta e o contexto da tela vão em campos separados: o backend isola cada um em seu bloco.
+async function executarNaApi(pergunta, contexto = '') {
   const resposta = await fetch(`${API_URL}/chat/stream`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ pergunta }),
+    body: JSON.stringify({ pergunta: pergunta.slice(0, 2000), contexto: contexto.slice(0, 4000) }),
   })
   if (!resposta.ok || !resposta.body) {
     const corpo = await resposta.json().catch(() => ({}))
@@ -194,10 +194,7 @@ export async function executarPergunta(pergunta, opcoes = {}) {
   const { contexto = '' } = opcoes
   iniciar(pergunta)
   try {
-    const completa = contexto
-      ? `${pergunta}\n\n[Contexto da tela, use para responder]\n${contexto}`
-      : pergunta
-    return await executarNaApi(completa)
+    return await executarNaApi(pergunta, contexto)
   } catch (erro) {
     if (erro instanceof TypeError) erro = new Error('não foi possível conectar à API')
     registrar({ tipo: 'erro', detalhe: erro.message })
