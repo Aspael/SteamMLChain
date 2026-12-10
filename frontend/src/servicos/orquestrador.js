@@ -5,6 +5,8 @@
 //   { "tipo": "agente_inicio", "agente": "agente_supervisor", "detalhe": "..." }
 //   { "tipo": "plano", "agente": "agente_supervisor", "entendimento": "...", "analise_cruzada": true,
 //     "tarefas": [{ "agente": "agente_dados", "nome": "Scout", "funcao": "...", "tarefa": "..." }] }
+//   { "tipo": "envelope", "agente": "agente_dados", "envelope": { id, conversa, sequencia, de, para,
+//     tipo, modelo, duracao_ms, status, isolado, tokens, conteudo: { texto, caracteres, truncado } } }
 //   { "tipo": "metricas", "agente": "agente_dados", "titulo": "...",
 //     "itens": [{ "rotulo": "Avaliação média", "valor": "82.3%", "tom": "bom" | "ruim" | "neutro" }] }
 //   { "tipo": "roteamento",    "agente": "agente_supervisor", "destino": "agente_dados", "detalhe": "..." }
@@ -92,6 +94,8 @@ export const estado = reactive({
   passos: [],
   plano: null, // { entendimento, analise_cruzada, tarefas: [...] }
   metricas: [], // [{ id, agente, titulo, itens: [{ rotulo, valor, tom }] }]
+  envelopes: [], // mensagens JSON trocadas entre os agentes (ver backend orchestrator/envelope.py)
+  modelo: null, // modelo de IA usado na última execução
   inicio: 0,
   duracao: 0,
 })
@@ -108,6 +112,7 @@ function iniciar(pergunta) {
     passos: [],
     plano: null,
     metricas: [],
+    envelopes: [],
     inicio: performance.now(),
     duracao: 0,
   })
@@ -126,7 +131,7 @@ const TITULOS = {
   plano: (e) => (e.tarefas?.length
     ? `Plano: ${e.tarefas.map((t) => AGENTES[t.agente]?.nome ?? t.agente).join(' + ')}${e.analise_cruzada ? ' + análise do Nexus' : ''}`
     : 'Plano: responder direto'),
-  metricas: (e) => `Métricas: ${e.titulo}`,
+  metricas: (e) => e.titulo,
   ferramenta: (e) => `Ferramenta: ${e.ferramenta}`,
   agente_fim: (e) => `${AGENTES[e.agente]?.nome ?? e.agente} concluiu`,
   resposta: () => 'Resposta final entregue',
@@ -135,6 +140,14 @@ const TITULOS = {
 
 export function registrar(evento) {
   const { tipo, agente } = evento
+  // Envelopes têm a própria seção no painel: não entram na linha do tempo.
+  if (tipo === 'envelope') {
+    if (evento.envelope) {
+      estado.envelopes.push(evento.envelope)
+      if (evento.envelope.modelo) estado.modelo = evento.envelope.modelo
+    }
+    return
+  }
   if (tipo === 'plano') {
     estado.plano = { entendimento: evento.entendimento || '', analise_cruzada: !!evento.analise_cruzada, tarefas: evento.tarefas || [] }
   }
