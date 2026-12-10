@@ -4,6 +4,7 @@ import BotaoOrquestrador from '@/componentes/BotaoOrquestrador.vue'
 import CabecalhoFerramenta from '@/componentes/CabecalhoFerramenta.vue'
 import ChatPainel from '@/componentes/ChatPainel.vue'
 import Icone from '@/componentes/Icone.vue'
+import InfoBotao from '@/componentes/InfoBotao.vue'
 import JanelaPopup from '@/componentes/JanelaPopup.vue'
 import MetricasCartoes from '@/componentes/MetricasCartoes.vue'
 import { AGENTES, FERRAMENTAS, estado } from '@/servicos/orquestrador'
@@ -11,6 +12,8 @@ import { AGENTES, FERRAMENTAS, estado } from '@/servicos/orquestrador'
 const agentes = Object.entries(AGENTES).map(([id, a]) => ({ id, ...a }))
 const orquestrador = ref(null) // BotaoOrquestrador: abre o pop-up do orquestrador
 const popupEquipe = ref(false)
+const popupChat = ref(false)
+const popupMetricas = ref(false)
 
 const sugestoes = [
   'Quais RPGs são mais bem avaliados?',
@@ -22,16 +25,29 @@ const sugestoes = [
 
 // As etapas acompanham a conversa ao vivo.
 const ETAPAS = [
-  { texto: 'Faça a pergunta', alvo: 'etapa-chat' },
+  { texto: 'Faça a pergunta', acao: () => { popupChat.value = true } },
   { texto: 'Atlas planeja', acao: () => orquestrador.value?.abrir() },
-  { texto: 'Equipe calcula as métricas', alvo: 'etapa-metricas' },
-  { texto: 'Resposta pronta', alvo: 'etapa-chat' },
+  { texto: 'Equipe calcula as métricas', acao: () => { popupMetricas.value = true } },
+  { texto: 'Resposta pronta', acao: () => { popupChat.value = true } },
 ]
 const etapaAtual = computed(() => {
   if (estado.rodando) return estado.visitados.some((a) => a !== 'agente_supervisor') ? 2 : 1
   return estado.passos.some((p) => p.tipo === 'resposta') ? 3 : 0
 })
 const totalMetricas = computed(() => estado.metricas.reduce((n, g) => n + g.itens.length, 0))
+const temResposta = computed(() => estado.passos.some((p) => p.tipo === 'resposta'))
+
+// Texto de status nos cartões que abrem os pop-ups.
+const statusChat = computed(() => {
+  if (estado.rodando) return `${AGENTES[estado.agenteAtivo]?.nome ?? 'Atlas'} está trabalhando na resposta...`
+  if (temResposta.value) return 'Resposta pronta. Abra para ler ou fazer outra pergunta.'
+  return 'Pergunte sobre jogos, preços, avaliações e recomendações.'
+})
+const statusMetricas = computed(() => {
+  if (totalMetricas.value) return `${totalMetricas.value} números calculados na última pergunta.`
+  if (estado.rodando) return 'Os agentes estão calculando os números...'
+  return 'Os números aparecem aqui depois da primeira pergunta.'
+})
 const situacao = (id) => {
   if (estado.rodando && estado.agenteAtivo === id) return 'trabalhando'
   if (estado.visitados.includes(id)) return estado.rodando ? 'participou' : 'ajudou'
@@ -42,12 +58,7 @@ const ROTULO = { trabalhando: 'trabalhando agora', participou: 'já participou',
 
 <template>
   <section>
-    <CabecalhoFerramenta titulo="Conversar com os agentes" :etapas="ETAPAS" :atual="etapaAtual" :gerando="estado.rodando">
-      Pergunte em português, do seu jeito. O <b>Atlas</b> monta um plano e divide o trabalho:
-      o <b :style="{ color: AGENTES.agente_dados.cor }">Scout</b> levanta dados e métricas,
-      o <b :style="{ color: AGENTES.agente_modelo.cor }">Oráculo</b> faz previsões e
-      o <b :style="{ color: AGENTES.agente_recomendacao.cor }">Nexus</b> recomenda jogos e analisa os números do Scout.
-    </CabecalhoFerramenta>
+    <CabecalhoFerramenta titulo="Conversar com os agentes" :etapas="ETAPAS" :atual="etapaAtual" :gerando="estado.rodando" />
 
     <div class="barra-acoes">
       <BotaoOrquestrador ref="orquestrador" />
@@ -58,28 +69,50 @@ const ROTULO = { trabalhando: 'trabalhando agora', participou: 'já participou',
       </button>
     </div>
 
-    <div class="layout">
-      <ChatPainel id="etapa-chat" class="area-chat" :sugestoes="sugestoes" altura="460px" />
-
-      <div class="coluna">
-        <div id="etapa-metricas" class="painel-metricas cartao" :class="{ ativo: estado.rodando && !estado.metricas.length }">
-          <div class="titulo-secao">
-            Métricas e dados
-            <span v-if="totalMetricas" class="contador">{{ totalMetricas }} números calculados</span>
-          </div>
-          <MetricasCartoes v-if="estado.metricas.length" :grupos="estado.metricas" />
-          <p v-else-if="estado.rodando" class="espera carregando"><span class="giro" /> Os agentes estão calculando os números...</p>
-          <p v-else class="espera">
-            Os números que o <b>Scout</b>, o <b>Oráculo</b> e o <b>Nexus</b> calcularem aparecem aqui, direto do dataset e do modelo:
-            avaliação média, % bem avaliados, preços, chance prevista, similaridade...
-          </p>
-        </div>
-
-      </div>
+    <!-- Cada parte abre no seu pop-up -->
+    <div class="portas">
+      <button type="button" class="porta cartao" :class="{ ativo: estado.rodando }" style="--cor: #a4d007" @click="popupChat = true">
+        <span class="icone-porta"><span v-if="estado.rodando" class="giro" /><Icone v-else nome="chat" :tamanho="26" /></span>
+        <strong>Conversa com os agentes</strong>
+        <small>{{ statusChat }}</small>
+        <span class="abrir">{{ temResposta ? 'Ver conversa' : 'Começar conversa' }} <Icone nome="seta-dir" :tamanho="14" /></span>
+      </button>
+      <button type="button" class="porta cartao" :class="{ ativo: estado.rodando && !totalMetricas }" style="--cor: #66c0f4" @click="popupMetricas = true">
+        <span class="icone-porta"><Icone nome="calculadora" :tamanho="26" /></span>
+        <strong>Métricas e dados <em v-if="totalMetricas" class="contagem">{{ totalMetricas }}</em></strong>
+        <small>{{ statusMetricas }}</small>
+        <span class="abrir">Ver métricas <Icone nome="seta-dir" :tamanho="14" /></span>
+      </button>
     </div>
+
+    <JanelaPopup v-model="popupChat" titulo="Conversa com os agentes" icone="chat" cor="#a4d007" tamanho="g"
+                 subtitulo="O Atlas chama o agente certo para cada pergunta">
+      <ChatPainel :sugestoes="sugestoes" altura="420px" class="sem-moldura" />
+    </JanelaPopup>
+
+    <JanelaPopup v-model="popupMetricas" titulo="Métricas e dados" icone="calculadora" tamanho="g"
+                 :subtitulo="totalMetricas ? `${totalMetricas} números calculados direto do dataset e do modelo` : 'Direto do dataset e do modelo'">
+      <MetricasCartoes v-if="estado.metricas.length" :grupos="estado.metricas" />
+      <p v-else-if="estado.rodando" class="espera carregando"><span class="giro" /> Os agentes estão calculando os números...</p>
+      <p v-else class="espera">
+        Os números que o <b>Scout</b>, o <b>Oráculo</b> e o <b>Nexus</b> calcularem aparecem aqui, direto do dataset e do modelo:
+        avaliação média, % bem avaliados, preços, chance prevista, similaridade...
+      </p>
+    </JanelaPopup>
 
     <JanelaPopup v-model="popupEquipe" titulo="A equipe" icone="usuarios" tamanho="m"
                  subtitulo="Quem trabalha em cada pergunta e com quais ferramentas">
+        <template #info>
+          <InfoBotao titulo="Como a equipe trabalha">
+            <p>Pergunte em português, do seu jeito. O <b>Atlas</b> monta um plano e divide o trabalho:</p>
+            <ul>
+              <li>o <b :style="{ color: AGENTES.agente_dados.cor }">Scout</b> levanta dados e métricas;</li>
+              <li>o <b :style="{ color: AGENTES.agente_modelo.cor }">Oráculo</b> faz previsões;</li>
+              <li>o <b :style="{ color: AGENTES.agente_recomendacao.cor }">Nexus</b> recomenda jogos e analisa os números do Scout.</li>
+            </ul>
+            <p>No fim, o Atlas junta tudo na resposta do chat.</p>
+          </InfoBotao>
+        </template>
         <div class="equipe">
           <article
             v-for="a in agentes" :key="a.id" class="agente"
@@ -103,12 +136,25 @@ const ROTULO = { trabalhando: 'trabalhando agora', participou: 'já participou',
 </template>
 
 <style scoped>
-.layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
-.area-chat { scroll-margin-top: 130px; }
-.coluna { display: flex; flex-direction: column; gap: 1.2rem; min-width: 0; }
-.painel-metricas { padding: 1.2rem; border-top: 2px solid var(--destaque); scroll-margin-top: 130px; }
-.painel-metricas .titulo-secao { display: flex; justify-content: space-between; align-items: baseline; }
-.contador { font-size: 0.68rem; color: var(--verde); letter-spacing: 0.02em; text-transform: none; }
+.portas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; }
+.porta {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; padding: 1.6rem; min-height: 220px; text-align: left; cursor: pointer;
+  color: var(--texto); border-top: 3px solid var(--cor); transition: transform 0.15s, box-shadow 0.15s;
+}
+.porta:hover { transform: translateY(-3px); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--cor); }
+.porta.ativo { box-shadow: 0 0 0 1px var(--cor), 0 0 22px color-mix(in srgb, var(--cor) 30%, transparent); }
+.icone-porta {
+  display: grid; place-items: center; width: 54px; height: 54px; border-radius: 10px; margin-bottom: 0.4rem;
+  color: var(--cor); background: color-mix(in srgb, var(--cor) 14%, transparent); border: 1px solid color-mix(in srgb, var(--cor) 35%, transparent);
+}
+.icone-porta .giro { width: 22px; height: 22px; border-color: var(--cor); border-right-color: transparent; }
+.porta strong { display: flex; align-items: center; gap: 0.5rem; color: #fff; font-size: 1.2rem; font-weight: 600; }
+.porta small { color: var(--texto-fraco); font-size: 0.86rem; line-height: 1.45; }
+.contagem { font-style: normal; font-size: 0.72rem; padding: 0.1rem 0.45rem; border-radius: 999px; color: #0e141b; background: var(--cor); }
+.abrir { margin-top: auto; display: inline-flex; align-items: center; gap: 0.3rem; color: var(--cor); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.porta:hover .abrir .icone { transform: translateX(3px); transition: transform 0.15s; }
+.cartao.sem-moldura { background: none; border: none; box-shadow: none; padding: 0; }
+@media (max-width: 700px) { .portas { grid-template-columns: 1fr; } .porta { min-height: 0; } }
 .espera { margin: 0; font-size: 0.8rem; color: var(--texto-fraco); line-height: 1.5; }
 .espera.carregando { display: flex; gap: 0.45rem; align-items: center; }
 .espera b { color: var(--texto); }
@@ -127,5 +173,4 @@ const ROTULO = { trabalhando: 'trabalhando agora', participou: 'já participou',
 .tags { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 .tags .tag { cursor: help; }
 @keyframes pulsa { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--cor) 25%, transparent); } }
-@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
 </style>
