@@ -9,6 +9,7 @@ const { t } = useI18n()
 defineProps({
   titulo: { type: String, default: '' }, // vazio = 'Como funciona' no idioma atual
   lado: { type: String, default: 'baixo' }, // 'baixo' | 'cima'
+  simbolo: { type: String, default: '' }, // ex.: '$' no lugar do ícone 'i'
 })
 
 const aberto = ref(false)
@@ -24,7 +25,8 @@ onBeforeUnmount(() => document.removeEventListener('click', fecharFora))
 <template>
   <span ref="raiz" class="info-botao">
     <button type="button" class="gatilho" :class="{ aberto }" :title="titulo || t('comum.comoFunciona')" @click.stop="aberto = !aberto">
-      <Icone nome="info" :tamanho="15" />
+      <span v-if="simbolo" class="simbolo">{{ simbolo }}</span>
+      <Icone v-else nome="info" :tamanho="15" />
     </button>
     <Transition name="balao">
       <div v-if="aberto" class="balao" :class="lado" role="dialog">
@@ -41,6 +43,7 @@ onBeforeUnmount(() => document.removeEventListener('click', fecharFora))
   display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; cursor: pointer;
   border: 1px solid rgba(102, 192, 244, 0.4); background: rgba(102, 192, 244, 0.1); color: var(--destaque);
 }
+.simbolo { font-size: 0.85rem; font-weight: 700; line-height: 1; }
 .gatilho:hover, .gatilho.aberto { background: var(--destaque); color: #fff; }
 .balao {
   position: absolute; left: 50%; transform: translateX(-50%); z-index: 90; width: min(360px, 90vw);
