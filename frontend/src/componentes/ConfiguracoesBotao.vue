@@ -1,6 +1,6 @@
 <script setup>
 // Engrenagem do topo: abre o pop-up de Configurações com o idioma (português/inglês),
-// as conexões (API e modelo de IA) e a explicação dos preços em dólar.
+// as conexões (API e modelo de IA) e o botão do modo demo, que pede confirmação em um mini pop-up.
 // Uma bolinha vermelha na engrenagem avisa quando alguma conexão está fora do ar.
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -14,6 +14,7 @@ import { conexao, iniciarConexao } from '@/servicos/conexao'
 
 const { t, locale } = useI18n()
 const aberto = ref(false)
+const confirmandoDemo = ref(false)
 
 const IDIOMAS = [
   { codigo: 'pt', nome: 'Português', bandeira: bandeiraBr },
@@ -22,6 +23,9 @@ const IDIOMAS = [
 
 const alerta = computed(() => conexao.api.status === 'offline' || conexao.ia.status === 'offline')
 onMounted(iniciarConexao)
+
+// TODO: só o visual por enquanto. A lógica que liga o modo demo entra aqui.
+const ativarDemo = () => { confirmandoDemo.value = false }
 </script>
 
 <template>
@@ -54,6 +58,27 @@ onMounted(iniciarConexao)
       <p class="ajuda">{{ t('config.conexoesAjuda') }}</p>
     </section>
 
+    <section class="secao-config">
+      <h3>{{ t('config.demo') }}</h3>
+      <button type="button" class="btn btn-escuro botao-demo" aria-haspopup="dialog" @click="confirmandoDemo = true">
+        <Icone nome="play" :tamanho="15" /> {{ t('config.demoTestar') }}
+      </button>
+      <p class="ajuda">{{ t('config.demoAjuda') }}</p>
+    </section>
+  </JanelaPopup>
+
+  <JanelaPopup v-model="confirmandoDemo" :titulo="t('config.demo')" cor="var(--laranja)" tamanho="pp">
+    <div class="aviso-demo">
+      <span class="icone-demo"><Icone nome="play" :tamanho="20" /></span>
+      <div>
+        <p class="destaque-demo">{{ t('config.demoAviso') }}</p>
+        <p>{{ t('config.demoQuando') }}</p>
+      </div>
+    </div>
+    <template #rodape>
+      <button type="button" class="btn btn-escuro" @click="confirmandoDemo = false">{{ t('config.demoCancelar') }}</button>
+      <button type="button" class="btn" @click="ativarDemo">{{ t('config.demoAtivar') }}</button>
+    </template>
   </JanelaPopup>
 </template>
 
@@ -80,4 +105,13 @@ h3 { margin-bottom: 0.6rem; font-size: 0.72rem; text-transform: uppercase; lette
 .idioma:hover { border-color: var(--destaque); }
 .idioma.ativo { border-color: var(--destaque); background: rgba(102, 192, 244, 0.14); box-shadow: 0 0 0 1px var(--destaque); }
 .idioma.ativo span { color: #fff; }
+
+.botao-demo { display: flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; }
+.aviso-demo { display: flex; align-items: flex-start; gap: 0.85rem; }
+.aviso-demo p { margin: 0; font-size: 0.86rem; line-height: 1.5; }
+.aviso-demo .destaque-demo { margin-bottom: 0.4rem; font-size: 0.95rem; color: #fff; }
+.icone-demo {
+  display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%;
+  color: var(--laranja); background: rgba(245, 166, 35, 0.14);
+}
 </style>

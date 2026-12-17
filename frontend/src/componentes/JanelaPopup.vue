@@ -1,3 +1,8 @@
+<script>
+// Janelas abertas, da mais antiga para a mais nova: o Esc fecha só a que está por cima.
+const pilha = []
+</script>
+
 <script setup>
 // Pop-up (janela modal) no visual do site. Abre por v-model, fecha no X, no Esc ou clicando fora.
 // O conteúdo fica montado quando fecha (v-show): um chat dentro dele não perde a conversa.
@@ -18,7 +23,7 @@ const props = defineProps({
   titulo: { type: String, required: true },
   subtitulo: { type: String, default: '' },
   cor: { type: String, default: 'var(--destaque)' },
-  tamanho: { type: String, default: 'm' }, // 'p' | 'm' | 'g'
+  tamanho: { type: String, default: 'm' }, // 'pp' | 'p' | 'm' | 'g'
   minimizavel: { type: Boolean, default: false },
 })
 const emit = defineEmits(['update:modelValue'])
@@ -27,7 +32,7 @@ const minimizado = ref(false)
 defineExpose({ restaurar: () => { minimizado.value = false } })
 const fechar = () => { minimizado.value = false; emit('update:modelValue', false) }
 const alternarMinimizado = () => { minimizado.value = !minimizado.value }
-const teclou = (e) => { if (e.key === 'Escape') fechar() }
+const teclou = (e) => { if (e.key === 'Escape' && pilha.at(-1) === teclou) setTimeout(fechar) }
 
 // Reabrir pelo botão da página traz a janela de volta ao tamanho normal.
 watch(() => props.modelValue, (aberto) => { if (aberto) minimizado.value = false })
@@ -38,6 +43,8 @@ function travar(sim) {
   const n = Number(document.body.dataset.popups || 0) + (sim ? 1 : -1)
   document.body.dataset.popups = String(Math.max(0, n))
   document.body.style.overflow = n > 0 ? 'hidden' : ''
+  if (sim) pilha.push(teclou)
+  else if (pilha.includes(teclou)) pilha.splice(pilha.indexOf(teclou), 1)
   sim ? document.addEventListener('keydown', teclou) : document.removeEventListener('keydown', teclou)
 }
 watch(bloqueia, (sim, antes) => { if (sim !== !!antes) travar(sim) }, { immediate: true })
@@ -84,6 +91,7 @@ onBeforeUnmount(() => { if (bloqueia.value) travar(false) })
   border: 1px solid var(--borda); border-top: 3px solid var(--cor); border-radius: 6px;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 0, 0, 0.4), 0 0 40px color-mix(in srgb, var(--cor) 12%, transparent);
 }
+.janela.pp { max-width: 380px; }
 .janela.p { max-width: 460px; }
 .janela.m { max-width: 640px; }
 .janela.g { max-width: 920px; }
@@ -125,6 +133,7 @@ footer {
 @media (max-width: 640px) {
   .fundo-popup { padding: 0; place-items: end stretch; }
   .janela { max-height: 92vh; border-radius: 10px 10px 0 0; }
+  .janela.pp { max-width: none; }
   .janela.minimizada { right: 0.6rem; bottom: 0.6rem; border-radius: 6px; }
 }
 </style>
