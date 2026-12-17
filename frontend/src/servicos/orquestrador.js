@@ -14,10 +14,13 @@
 //   { "tipo": "agente_fim",    "agente": "agente_dados", "detalhe": "..." }
 //   { "tipo": "resposta",      "texto": "..." }
 //   { "tipo": "erro",          "detalhe": "..." }
-// Se a API ou o modelo de IA estiverem fora do ar, o chat mostra o erro (não há resposta simulada).
+// Se a API ou o modelo de IA estiverem fora do ar, o chat mostra o erro. Só há resposta simulada
+// quando a pessoa liga o modo demo em Configurações (ver servicos/demo.js).
 import { reactive } from 'vue'
 import { t, idiomaAtual } from '@/i18n'
 import { API_URL } from './api'
+import { conexao } from './conexao'
+import { roteiroDemo } from './demo'
 
 // Nome, cor, sigla e ícone são fixos; papel e função vêm do idioma atual (getters reativos).
 const agente = (id, dados) => ({
@@ -207,6 +210,10 @@ export async function executarPergunta(pergunta, opcoes = {}) {
   const { contexto = '' } = opcoes
   iniciar(pergunta)
   try {
+    if (conexao.demo) {
+      estado.modo = 'demo'
+      return await executarRoteiro(roteiroDemo(pergunta, contexto))
+    }
     return await executarNaApi(pergunta, contexto)
   } catch (erro) {
     if (erro instanceof TypeError) erro = new Error(t('orquestrador.erroConexao'))

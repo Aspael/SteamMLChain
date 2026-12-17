@@ -11,5 +11,6 @@ export default {
   iaOnlineModelo: 'Modelo de IA conectado ({modelo})',
   iaOffline: 'Modelo de IA sem conexão',
   iaOfflineDetalhe: 'Modelo de IA sem conexão: {detalhe}',
+  iaDemo: 'Modo demo: respostas prontas, sem usar a IA',
   testarDeNovo: '{texto}. Clique para testar de novo.',
 }

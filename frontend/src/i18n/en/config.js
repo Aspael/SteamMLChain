@@ -14,5 +14,8 @@ export default {
   demoQuando: 'This mode is perfect for situations where the AI layer is turned off.',
   demoCancelar: 'Cancel',
   demoAtivar: 'Turn on demo mode',
+  demoAtivado: 'On',
+  demoDesativar: 'Turn off demo mode',
+  demoAtivadoAjuda: 'The chat uses ready-made answers. Game search, prediction and comparison still use the API.',
   alerta: 'A connection is down',
 }

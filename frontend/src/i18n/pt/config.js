@@ -14,5 +14,8 @@ export default {
   demoQuando: 'Esse modo é perfeito para situações em que a camada de IA estiver desativada.',
   demoCancelar: 'Cancelar',
   demoAtivar: 'Ativar modo demo',
+  demoAtivado: 'Ativado',
+  demoDesativar: 'Desativar modo demo',
+  demoAtivadoAjuda: 'O chat usa respostas prontas. Busca de jogos, previsão e comparação continuam usando a API.',
   alerta: 'Alguma conexão está fora do ar',
 }
