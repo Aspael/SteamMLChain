@@ -220,7 +220,7 @@ pytest
 
 Para abrir o grafo no LangGraph Studio, rode `langgraph dev`. Todas as variáveis de ambiente estão
 comentadas em [`.env.example`](.env.example). `LLM_MODEL` usa o formato `provedor:modelo`, por
-exemplo `openai:monkeybird-kimi-k3.1-pro`.
+exemplo `openai:monkeybird-kimi-k3.1-pro-sem-censura`.
 
 ## API
 

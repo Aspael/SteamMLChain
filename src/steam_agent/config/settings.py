@@ -20,7 +20,7 @@ def _inteiro(nome: str, padrao: int) -> int:
 
 @dataclass(frozen=True)
 class Settings:
-    llm_model: str = field(default_factory=lambda: os.getenv("LLM_MODEL", "openai:monkeybird-kimi-k3.1-pro"))
+    llm_model: str = field(default_factory=lambda: os.getenv("LLM_MODEL", "openai:monkeybird-kimi-k3.1-pro-sem-censura"))
     # Endereço de uma API compatível com a da OpenAI (ex.: https://api.monkeybird.si/v1).
     # Vazio = usa o endereço padrão do provedor.
     llm_base_url: str | None = field(default_factory=lambda: os.getenv("LLM_BASE_URL") or None)
