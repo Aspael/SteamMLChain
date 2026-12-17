@@ -6,6 +6,8 @@ import { statusLlm, verificarSaude } from '@/servicos/api'
 export const conexao = reactive({
   api: { status: 'verificando', ms: null },
   ia: { status: 'verificando', ms: null, modelo: '', detalhe: '' },
+  // Modo demo: o chat usa respostas prontas (servicos/demo.js) no lugar do modelo de IA. Não afeta a API.
+  demo: localStorage.getItem('modoDemo') === '1',
 })
 
 export async function testarApi() {
@@ -42,6 +44,21 @@ export async function iniciarConexao() {
   if (iniciado) return
   iniciado = true
   await testarApi()
+  if (!conexao.demo) verificarIa()
+}
+
+function verificarIa() {
   if (conexao.api.status === 'online') testarIa()
-  else conexao.ia.status = 'offline'
+  else if (conexao.api.status === 'offline') conexao.ia.status = 'offline'
+}
+
+// Liga/desliga o modo demo (fica salvo no navegador). Ao desligar, testa a IA de verdade de novo.
+export function definirDemo(ligado) {
+  conexao.demo = ligado
+  if (ligado) {
+    localStorage.setItem('modoDemo', '1')
+  } else {
+    localStorage.removeItem('modoDemo')
+    verificarIa()
+  }
 }

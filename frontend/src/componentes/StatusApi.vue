@@ -1,6 +1,7 @@
 <script setup>
 // Indicadores de conexão (dentro de Configurações): a API (globo) e o modelo de IA dos agentes (chip).
 // Verde = conectado, vermelho = sem conexão, cinza = testando. Clicar testa de novo.
+// No modo demo, a linha do modelo de IA mostra DEMO (laranja) no lugar de online/offline; a da API não muda.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icone from '@/componentes/Icone.vue'
@@ -15,6 +16,7 @@ const textoApi = computed(() => {
 })
 
 const textoIa = computed(() => {
+  if (conexao.demo) return t('conexao.iaDemo')
   const { status, modelo, detalhe } = conexao.ia
   if (status === 'online') return modelo ? t('conexao.iaOnlineModelo', { modelo }) : t('conexao.iaOnline')
   if (status === 'offline') return detalhe ? t('conexao.iaOfflineDetalhe', { detalhe }) : t('conexao.iaOffline')
@@ -23,7 +25,7 @@ const textoIa = computed(() => {
 
 const itens = computed(() => [
   { id: 'api', icone: 'globo', nome: t('conexao.api'), status: conexao.api.status, texto: textoApi.value, testar: () => testarApi() },
-  { id: 'ia', icone: 'chip', nome: t('conexao.ia'), status: conexao.ia.status, texto: textoIa.value, testar: () => testarIa(true) },
+  { id: 'ia', icone: 'chip', nome: t('conexao.ia'), status: conexao.demo ? 'demo' : conexao.ia.status, texto: textoIa.value, testar: () => testarIa(true) },
 ])
 </script>
 
@@ -31,15 +33,16 @@ const itens = computed(() => [
   <ul class="conexoes">
     <li v-for="c in itens" :key="c.id">
       <button
-        type="button" class="linha" :class="c.status" :disabled="c.status === 'verificando'"
-        :title="t('conexao.testarDeNovo', { texto: c.texto })" @click="c.testar"
+        type="button" class="linha" :class="c.status" :disabled="['verificando', 'demo'].includes(c.status)"
+        :title="c.status === 'demo' ? c.texto : t('conexao.testarDeNovo', { texto: c.texto })" @click="c.testar"
       >
         <span class="indicador"><Icone :nome="c.icone" :tamanho="20" /><i class="ponto" /></span>
         <span class="textos">
           <strong>{{ c.nome }}</strong>
           <small>{{ c.texto }}</small>
         </span>
-        <span class="testar">{{ t('conexao.testar') }}</span>
+        <span v-if="c.status === 'demo'" class="selo-demo">DEMO</span>
+        <span v-else class="testar">{{ t('conexao.testar') }}</span>
       </button>
     </li>
   </ul>
@@ -60,6 +63,7 @@ const itens = computed(() => [
 .ponto { position: absolute; right: 5px; bottom: 5px; width: 9px; height: 9px; border-radius: 50%; background: currentColor; box-shadow: 0 0 6px currentColor; border: 2px solid #172331; }
 .online { color: var(--verde); }
 .offline { color: var(--vermelho); }
+.demo { color: var(--laranja); }
 .verificando { color: var(--texto-fraco); }
 .verificando .icone { animation: gira 1.2s linear infinite; }
 .textos { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; flex: 1; }

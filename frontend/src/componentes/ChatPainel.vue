@@ -2,6 +2,7 @@
 // Chat com os agentes, sempre visível na página (não é mais um widget escondido).
 // Com `contexto`, cada pergunta vai junto com o resultado da tela (chat de insights).
 import { computed, nextTick, ref, watch } from 'vue'
+import { conexao } from '@/servicos/conexao'
 import { AGENTES, estado, executarPergunta } from '@/servicos/orquestrador'
 import { formatarResposta } from '@/servicos/texto'
 import MetricasCartoes from './MetricasCartoes.vue'
@@ -52,6 +53,7 @@ async function enviar(pergunta = texto.value) {
       // Métricas calculadas nesta resposta ficam em destaque, acima do texto.
       metricas: estado.metricas.map((m) => ({ ...m, itens: [...m.itens] })),
       formatado: true,
+      demo: estado.modo === 'demo',
     })
   } catch (erro) {
     mensagens.value.push({ autor: 'agente_supervisor', texto: t('orquestrador.chat.falha', { erro: erro.message }), erro: true })
@@ -70,6 +72,7 @@ async function enviar(pergunta = texto.value) {
         <div class="autor" :style="{ color: AGENTES[m.autor]?.cor }">
           
           {{ m.autor === 'usuario' ? t('orquestrador.chat.voce') : AGENTES[m.autor].nome }}
+          <span v-if="m.demo || (m.boasVindas && conexao.demo)" class="selo-demo">DEMO</span>
         </div>
         <div v-if="m.metricas?.length" class="bloco-metricas">
           <div class="rotulo-metricas">{{ t('orquestrador.chat.metricas') }}</div>

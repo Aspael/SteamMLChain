@@ -10,7 +10,7 @@ import Icone from '@/componentes/Icone.vue'
 import JanelaPopup from '@/componentes/JanelaPopup.vue'
 import StatusApi from '@/componentes/StatusApi.vue'
 import { definirIdioma } from '@/i18n'
-import { conexao, iniciarConexao } from '@/servicos/conexao'
+import { conexao, definirDemo, iniciarConexao } from '@/servicos/conexao'
 
 const { t, locale } = useI18n()
 const aberto = ref(false)
@@ -21,11 +21,10 @@ const IDIOMAS = [
   { codigo: 'en', nome: 'English', bandeira: bandeiraUs },
 ]
 
-const alerta = computed(() => conexao.api.status === 'offline' || conexao.ia.status === 'offline')
+const alerta = computed(() => conexao.api.status === 'offline' || (!conexao.demo && conexao.ia.status === 'offline'))
 onMounted(iniciarConexao)
 
-// TODO: só o visual por enquanto. A lógica que liga o modo demo entra aqui.
-const ativarDemo = () => { confirmandoDemo.value = false }
+const ativarDemo = () => { definirDemo(true); confirmandoDemo.value = false }
 </script>
 
 <template>
@@ -59,11 +58,14 @@ const ativarDemo = () => { confirmandoDemo.value = false }
     </section>
 
     <section class="secao-config">
-      <h3>{{ t('config.demo') }}</h3>
-      <button type="button" class="btn btn-escuro botao-demo" aria-haspopup="dialog" @click="confirmandoDemo = true">
+      <h3>{{ t('config.demo') }} <span v-if="conexao.demo" class="selo-demo">{{ t('config.demoAtivado') }}</span></h3>
+      <button v-if="conexao.demo" type="button" class="btn btn-escuro botao-demo" @click="definirDemo(false)">
+        <Icone nome="x" :tamanho="15" /> {{ t('config.demoDesativar') }}
+      </button>
+      <button v-else type="button" class="btn btn-escuro botao-demo" aria-haspopup="dialog" @click="confirmandoDemo = true">
         <Icone nome="play" :tamanho="15" /> {{ t('config.demoTestar') }}
       </button>
-      <p class="ajuda">{{ t('config.demoAjuda') }}</p>
+      <p class="ajuda">{{ t(conexao.demo ? 'config.demoAtivadoAjuda' : 'config.demoAjuda') }}</p>
     </section>
   </JanelaPopup>
 
@@ -106,6 +108,7 @@ h3 { margin-bottom: 0.6rem; font-size: 0.72rem; text-transform: uppercase; lette
 .idioma.ativo { border-color: var(--destaque); background: rgba(102, 192, 244, 0.14); box-shadow: 0 0 0 1px var(--destaque); }
 .idioma.ativo span { color: #fff; }
 
+h3 .selo-demo { margin-left: 0.4rem; }
 .botao-demo { display: flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; }
 .aviso-demo { display: flex; align-items: flex-start; gap: 0.85rem; }
 .aviso-demo p { margin: 0; font-size: 0.86rem; line-height: 1.5; }

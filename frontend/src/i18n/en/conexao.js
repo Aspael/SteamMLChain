@@ -11,5 +11,6 @@ export default {
   iaOnlineModelo: 'AI model connected ({modelo})',
   iaOffline: 'AI model offline',
   iaOfflineDetalhe: 'AI model offline: {detalhe}',
+  iaDemo: 'Demo mode: ready-made answers, without the AI',
   testarDeNovo: '{texto}. Click to test again.',
 }
